@@ -1,0 +1,253 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import ProductArt from '@/components/ProductArt.astro';
+import CategoryCard from '@/components/CategoryCard.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import TrustStrip from '@/components/TrustStrip.astro';
+import CtaBand from '@/components/CtaBand.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { categories, productsIn } from '@/data/products';
+import { breadcrumbSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const site = Astro.site!;
+
+const t = {
+  title: { ar: 'منتجات الذهب — سبائك بامب، سبائك التولة، الكيلو والعملات', en: 'Gold Products — PAMP Bars, TT Bars, Kilo Bars & Coins' },
+  description: {
+    ar: 'تصفح منتجات كيو آر جولد في الدوحة: سبائك بامب السويسرية من 2.5 إلى 100 غرام، سبائك التولة، سبيكة الكيلو، العملات الذهبية ومشغولات عيار 24. استفسر عن السعر اليوم.',
+    en: 'Browse QR Gold’s products in Doha: PAMP Suisse bars from 2.5g to 100g, TT bars, 1 kilo bars, gold coins and 24K ornaments. Enquire for today’s price.',
+  },
+  eyebrow: { ar: 'شريكك الموثوق للذهب في قطر', en: 'Qatar’s Trusted Gold Bullion Partner' },
+  h1a: { ar: 'منتجاتنا', en: 'Our' },
+  h1b: { ar: 'من الذهب', en: 'Products' },
+  lead: {
+    ar: 'تشكيلة مختارة من منتجات الذهب المعتمدة من أوثق المصافي ودور السك في العالم. خيار آمن لثروتك اليوم وغداً.',
+    en: 'A premium collection of certified gold products from the world’s most trusted refiners and mints — a secure choice for your wealth, today and tomorrow.',
+  },
+  catalogue: { ar: 'كتالوج المنتجات', en: 'Product Catalogue' },
+  catalogueLead: {
+    ar: 'جميع المنتجات مع الوزن والنقاء. اضغط على "استفسر الآن" للحصول على السعر الحالي والتوفر.',
+    en: 'Every product with its weight and purity. Tap “Enquire Now” for the current price and availability.',
+  },
+};
+---
+
+<BaseLayout
+  lang={lang}
+  route="/products/"
+  title={t.title[lang]}
+  description={t.description[lang]}
+  jsonLd={[
+    breadcrumbSchema([
+      { name: ui.nav.home[lang], url: new URL(path(lang, '/'), site).href },
+      { name: ui.nav.products[lang], url: new URL(path(lang, '/products/'), site).href },
+    ]),
+  ]}
+>
+  <PageHero eyebrow={t.eyebrow[lang]} title={t.h1a[lang]} accent={t.h1b[lang]} lead={t.lead[lang]}>
+    <a class="btn btn--gold" href="#catalogue">
+      {t.catalogue[lang]}
+      <Icon name="arrow" size={18} flip />
+    </a>
+    <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.enquire[lang]}</a>
+    <div slot="visual" class="hero-products" aria-hidden="true">
+      <ProductArt kind="coin" label="1 OZ" class="hp-coin" />
+      <ProductArt kind="bar" label="100 g" class="hp-bar" />
+      <ProductArt kind="pamp" label="100 g" class="hp-pamp" />
+      <div class="plinth hp-plinth"></div>
+    </div>
+  </PageHero>
+
+  <section class="section cats" aria-label={ui.nav.products[lang]}>
+    <div class="container">
+      <TrustStrip lang={lang} class="cats-trust" />
+      <div class="cat-grid">
+        {categories.map((c, i) => <CategoryCard lang={lang} category={c} featured={i === 0} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" id="catalogue" aria-labelledby="catalogue-title">
+    <div class="container">
+      <SectionHead id="catalogue-title" eyebrow={ui.sections.productsEyebrow[lang]} title={t.catalogue[lang]} lead={t.catalogueLead[lang]} />
+
+      <nav class="cat-tabs" aria-label={t.catalogue[lang]}>
+        {categories.map((c) => <a href={`#cat-${c.slug}`}>{c.short[lang]}</a>)}
+      </nav>
+
+      {
+        categories.map((c) => (
+          <div class="cat-block" id={`cat-${c.slug}`}>
+            <div class="cat-block-head">
+              <h3>{c.name[lang]}</h3>
+              {c.optional && <span class="note">{ui.product.optional[lang]}</span>}
+            </div>
+            <div class="product-grid">
+              {productsIn(c.slug).map((p) => (
+                <ProductCard lang={lang} product={p} />
+              ))}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section-pad-top">
+    <CtaBand lang={lang} />
+  </section>
+</BaseLayout>
+
+<style>
+  .hero-products {
+    position: relative;
+    max-width: 520px;
+    aspect-ratio: 1.15;
+    margin-inline: auto;
+  }
+
+  .hero-products :global(svg) {
+    position: absolute;
+    filter: drop-shadow(0 22px 26px rgb(60 40 10 / 30%));
+  }
+
+  .hero-products :global(.hp-pamp) {
+    width: 50%;
+    inset-inline-start: 30%;
+    top: 0;
+    transform: rotate(4deg);
+  }
+
+  .hero-products :global(.hp-bar) {
+    width: 40%;
+    inset-inline-start: 6%;
+    top: 14%;
+    transform: rotate(-8deg);
+    z-index: 1;
+  }
+
+  .hero-products :global(.hp-coin) {
+    width: 40%;
+    inset-inline-end: 0;
+    bottom: 6%;
+    z-index: 2;
+  }
+
+  .hp-plinth {
+    position: absolute;
+    inset-inline: 4%;
+    bottom: 0;
+    height: 56px;
+  }
+
+  .cats {
+    padding-top: 0;
+  }
+
+  .cats :global(.cats-trust) {
+    margin-top: -24px;
+    margin-bottom: clamp(40px, 6vw, 64px);
+    padding: 20px 8px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .cat-tabs {
+    position: sticky;
+    top: calc(var(--header-h) - 4px);
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-block-end: 32px;
+    padding: 8px;
+    border-radius: 999px;
+    background: rgb(255 253 248 / 92%);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    scrollbar-width: none;
+  }
+
+  .cat-tabs a {
+    flex: none;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    color: var(--ink-2);
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .cat-tabs a:hover {
+    color: #fff;
+    background: var(--gold-grad);
+  }
+
+  .cat-block {
+    scroll-margin-top: calc(var(--header-h) + 90px);
+  }
+
+  .cat-block + .cat-block {
+    margin-top: 56px;
+  }
+
+  .cat-block-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-block-end: 20px;
+    padding-block-end: 12px;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .cat-block-head h3 {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+  }
+
+  .note {
+    font-size: 0.82rem;
+    color: var(--gold-700);
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+  }
+
+  .section-pad-top {
+    padding-top: clamp(64px, 9vw, 110px);
+  }
+
+  @media (max-width: 1000px) {
+    .cat-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .cat-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .cat-tabs {
+      border-radius: 14px;
+      top: calc(var(--header-h) - 2px);
+    }
+  }
+</style>

@@ -1,0 +1,92 @@
+---
+import Icon from './Icon.astro';
+import type { Lang } from '@/i18n';
+import { faqs } from '@/data/content';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+---
+
+<div class="faq">
+  {
+    faqs.map((f, i) => (
+      <details class="faq-item reveal" open={i === 0}>
+        <summary>
+          <h3>{f.q[lang]}</h3>
+          <span class="toggle" aria-hidden="true">
+            <Icon name="chevron" size={18} />
+          </span>
+        </summary>
+        <p>{f.a[lang]}</p>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .faq {
+    display: grid;
+    gap: 12px;
+    max-width: 860px;
+    margin-inline: auto;
+  }
+
+  .faq-item {
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+
+  .faq-item[open] {
+    border-color: var(--gold-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+  }
+
+  :lang(ar) h3 {
+    font-size: 1.12rem;
+  }
+
+  .toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--gold-700);
+    background: var(--gold-100);
+    transform: rotate(90deg);
+    transition: transform 0.3s var(--ease);
+  }
+
+  .faq-item[open] .toggle {
+    transform: rotate(-90deg);
+  }
+
+  p {
+    padding: 0 24px 22px;
+    color: var(--muted);
+  }
+</style>

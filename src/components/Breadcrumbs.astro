@@ -1,0 +1,52 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  items: { label: string; href?: string }[];
+  lang: 'ar' | 'en';
+}
+const { items, lang } = Astro.props;
+---
+
+<nav class="crumbs" aria-label={lang === 'ar' ? 'مسار التنقل' : 'Breadcrumb'}>
+  <ol>
+    {
+      items.map((it, i) => (
+        <li>
+          {it.href && i < items.length - 1 ? <a href={it.href}>{it.label}</a> : <span aria-current="page">{it.label}</span>}
+          {i < items.length - 1 && <Icon name="chevron" size={14} flip />}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .crumbs ol {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  a:hover {
+    color: var(--gold-700);
+  }
+
+  [aria-current] {
+    color: var(--ink);
+  }
+
+  li :global(.icon) {
+    color: var(--gold-400);
+  }
+</style>

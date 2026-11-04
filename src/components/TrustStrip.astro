@@ -1,0 +1,93 @@
+---
+import Icon from './Icon.astro';
+import type { IconName } from './icons';
+import type { Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+const { lang, class: cls } = Astro.props;
+
+const items: { icon: IconName; t: { ar: string; en: string }; d: { ar: string; en: string } }[] = [
+  { icon: 'diamond', ...ui.trust.fine },
+  { icon: 'shield', ...ui.trust.pamp },
+  { icon: 'scale', ...ui.trust.weights },
+  { icon: 'pin', ...ui.trust.local },
+];
+---
+
+<ul class:list={['trust', cls]}>
+  {
+    items.map((i) => (
+      <li>
+        <Icon name={i.icon} size={30} />
+        <strong>{i.t[lang]}</strong>
+        <span>{i.d[lang]}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .trust {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  li {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    text-align: center;
+  }
+
+  li + li {
+    border-inline-start: 1px solid var(--line-2);
+  }
+
+  li :global(.icon) {
+    color: var(--gold-600);
+    margin-bottom: 6px;
+  }
+
+  strong {
+    font-weight: 500;
+    font-size: 0.86rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  span {
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :lang(ar) strong {
+    font-size: 0.98rem;
+    letter-spacing: 0;
+    font-weight: 600;
+  }
+
+  :lang(ar) span {
+    font-size: 0.85rem;
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 720px) {
+    .trust {
+      grid-template-columns: repeat(2, 1fr);
+      row-gap: 18px;
+    }
+
+    li:nth-child(3) {
+      border-inline-start: 0;
+    }
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+import Icon from './Icon.astro';
+import ProductArt from './ProductArt.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { site, telLink, waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  /** True when an #enquiry form exists on the current page */
+  hasForm?: boolean;
+}
+const { lang, hasForm = false } = Astro.props;
+const enquiryHref = hasForm ? '#enquiry' : `${path(lang, '/contact/')}#enquiry`;
+---
+
+<section class="cta-wrap">
+  <div class="container">
+    <div class="cta reveal">
+      <div class="cta-art" aria-hidden="true">
+        <ProductArt kind="pamp" label="50 g" shadow={false} />
+        <ProductArt kind="coin" label="1 OZ" shadow={false} />
+      </div>
+      <div class="cta-copy">
+        <h2 class="h2">{ui.sections.ctaTitle[lang]}</h2>
+        <p>{ui.sections.ctaLead[lang]}</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn--gold" href={enquiryHref} data-enquire-link>
+          {ui.cta.enquire[lang]}
+          <Icon name="arrow" size={18} flip />
+        </a>
+        <a class="btn btn--wa" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
+          <Icon name="whatsapp" size={20} />
+          {ui.cta.whatsapp[lang]}
+        </a>
+        <a class="btn btn--light" href={telLink(site.phones[0])}>
+          <Icon name="phone" size={18} />
+          <span class="ltr">{site.phones[0]}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-wrap {
+    padding-block: 0 clamp(64px, 9vw, 110px);
+  }
+
+  .cta {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: clamp(20px, 4vw, 48px);
+    padding: clamp(28px, 4vw, 48px) clamp(24px, 4vw, 56px);
+    border-radius: 28px;
+    background:
+      radial-gradient(60% 120% at 0% 0%, rgb(236 196 110 / 25%), transparent 60%),
+      linear-gradient(135deg, #1d1711, #2a2016 60%, #1a140e);
+    color: #d9ccb6;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgb(226 194 122 / 30%);
+    pointer-events: none;
+  }
+
+  .cta-art {
+    position: relative;
+    width: 150px;
+    height: 150px;
+  }
+
+  .cta-art :global(svg) {
+    position: absolute;
+    width: 110px;
+  }
+
+  .cta-art :global(svg:first-child) {
+    inset-inline-start: 0;
+    top: 0;
+    transform: rotate(-8deg);
+  }
+
+  .cta-art :global(svg:last-child) {
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 90px;
+  }
+
+  .h2 {
+    color: #f7e9c8;
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+  }
+
+  :lang(ar) .h2 {
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  }
+
+  .cta-copy p {
+    margin-top: 8px;
+    max-width: 48ch;
+  }
+
+  .cta-actions {
+    display: grid;
+    gap: 10px;
+  }
+
+  .btn--light {
+    color: #f7e9c8;
+    border-color: rgb(226 194 122 / 45%);
+  }
+
+  .btn--light:hover {
+    background: rgb(226 194 122 / 12%);
+  }
+
+  @media (max-width: 960px) {
+    .cta {
+      grid-template-columns: 1fr;
+      text-align: center;
+      justify-items: center;
+    }
+
+    .cta-actions {
+      grid-template-columns: 1fr;
+      width: min(100%, 360px);
+    }
+  }
+</style>

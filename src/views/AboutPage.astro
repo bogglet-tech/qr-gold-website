@@ -1,0 +1,265 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import PointsGrid from '@/components/PointsGrid.astro';
+import Testimonials from '@/components/Testimonials.astro';
+import CtaBand from '@/components/CtaBand.astro';
+import Icon from '@/components/Icon.astro';
+import markGoldUrl from '@/assets/brand/mark-gold.svg?url';
+import wordmarkUrl from '@/assets/brand/wordmark.svg?url';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { whyChoose } from '@/data/content';
+import type { IconName } from '@/components/icons';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+/** NOTE: About copy is a draft based on known facts — replace/extend with the client's own story. */
+const t = {
+  title: { ar: 'من نحن — كيو آر جولد للذهب والمعادن الثمينة', en: 'About QR Gold — Gold & Precious Metals in Doha' },
+  description: {
+    ar: 'تعرّف على كيو آر جولد: تاجر ذهب وسبائك في الدوحة قرب سوق واقف، متخصص في سبائك بامب السويسرية وسبائك التولة والكيلو والعملات الذهبية.',
+    en: 'Meet QR Gold: a gold bullion dealer near Souq Waqif in Doha, specialising in PAMP Suisse bars, TT bars, kilo bars and gold coins.',
+  },
+  eyebrow: { ar: 'شريكك الموثوق للذهب في قطر', en: 'Qatar’s Trusted Gold Bullion Partner' },
+  h1a: { ar: 'عن', en: 'About' },
+  h1b: { ar: 'كيو آر جولد', en: 'QR Gold' },
+  lead: {
+    ar: 'شريك موثوق للذهب والمعادن الثمينة في قطر، ملتزم بالنقاء والشفافية والقيمة طويلة الأمد لعملائنا.',
+    en: 'A trusted gold bullion and precious metals partner in Qatar, committed to purity, transparency and long-term value for our customers.',
+  },
+  pillars: [
+    {
+      icon: 'store' as IconName,
+      eyebrow: { ar: 'قصتنا', en: 'Our Story' },
+      title: { ar: 'مبنية على الثقة، متجذرة في قطر', en: 'Built on Trust, Rooted in Qatar' },
+      body: {
+        ar: 'من موقعنا بالقرب من سوق واقف في قلب الدوحة، نهدف إلى جعل الذهب المادي سهل الوصول وآمناً وموثوقاً لكل فرد ومستثمر.',
+        en: 'From our store near Souq Waqif in the heart of Doha, our aim is to make physical gold accessible, safe and reliable for every individual and investor.',
+      },
+    },
+    {
+      icon: 'target' as IconName,
+      eyebrow: { ar: 'مهمتنا', en: 'Our Mission' },
+      title: { ar: 'غدٌ أكثر أماناً', en: 'A More Secure Tomorrow' },
+      body: {
+        ar: 'تمكين الأفراد والشركات في قطر من امتلاك ذهب معتمد، مدعوم بإرشاد متخصص وأسعار شفافة ونزاهة لا تتزعزع.',
+        en: 'To empower individuals and businesses in Qatar with certified gold, backed by expert guidance, transparent pricing and unwavering integrity.',
+      },
+    },
+    {
+      icon: 'users' as IconName,
+      eyebrow: { ar: 'قيمنا', en: 'Our Values' },
+      title: { ar: 'النقاء. الناس. التقدم.', en: 'Purity. People. Progress.' },
+      body: {
+        ar: 'نؤمن بالجودة المعتمدة والنصيحة الصادقة والمعاملات الآمنة والعلاقات طويلة الأمد مع عملائنا ومجتمعنا.',
+        en: 'We believe in certified quality, honest advice, secure transactions and long-term relationships with our customers and community.',
+      },
+    },
+  ],
+  offerTitle: { ar: 'ما نقدمه', en: 'What We Offer' },
+  offer: [
+    { ar: 'سبائك بامب السويسرية: 2.5، 10، 20 غرام، 1 أونصة، 50 و100 غرام', en: 'PAMP Suisse bars: 2.5g, 10g, 20g, 1oz, 50g and 100g' },
+    { ar: 'سبائك التولة (TT Bar) — 116.64 غرام', en: 'TT (ten-tola) bars — 116.64g' },
+    { ar: 'سبائك ذهب وزن 1 كيلو', en: '1 kilo gold bars' },
+    { ar: 'عملات ذهبية استثمارية (حسب التوفر)', en: 'Gold bullion coins (subject to availability)' },
+    { ar: 'مشغولات ذهب عيار 24', en: '24K gold ornaments' },
+  ],
+};
+---
+
+<BaseLayout lang={lang} route="/about/" title={t.title[lang]} description={t.description[lang]}>
+  <PageHero eyebrow={t.eyebrow[lang]} title={t.h1a[lang]} accent={t.h1b[lang]} lead={t.lead[lang]}>
+    <a class="btn btn--gold" href={`${path(lang, '/contact/')}#enquiry`}>
+      {ui.cta.enquire[lang]}
+      <Icon name="arrow" size={18} flip />
+    </a>
+    <a class="btn btn--outline" href={path(lang, '/products/')}>{ui.cta.explore[lang]}</a>
+
+    <div slot="visual" class="brand-wall" aria-hidden="true">
+      <div class="pillar"></div>
+      <div class="wall">
+        <img src={markGoldUrl} alt="" width="160" height="157" />
+        <img src={wordmarkUrl} alt="" width="240" height="64" class="wm" />
+      </div>
+      <div class="pillar"></div>
+    </div>
+  </PageHero>
+
+  <section class="section">
+    <div class="container">
+      <ul class="pillars">
+        {
+          t.pillars.map((p) => (
+            <li class="reveal">
+              <span class="icon-badge">
+                <Icon name={p.icon} size={24} />
+              </span>
+              <span class="eyebrow">{p.eyebrow[lang]}</span>
+              <h2>{p.title[lang]}</h2>
+              <span class="rule" aria-hidden="true" />
+              <p>{p.body[lang]}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tint">
+    <div class="container offer-grid">
+      <div class="reveal">
+        <SectionHead eyebrow={ui.sections.productsEyebrow[lang]} title={t.offerTitle[lang]} />
+        <ul class="ticks">
+          {
+            t.offer.map((o) => (
+              <li>
+                <Icon name="check" size={18} />
+                {o[lang]}
+              </li>
+            ))
+          }
+        </ul>
+        <a class="btn btn--gold" href={path(lang, '/products/')}>
+          {ui.cta.explore[lang]}
+          <Icon name="arrow" size={18} flip />
+        </a>
+      </div>
+      <div class="reveal">
+        <SectionHead eyebrow={ui.sections.chooseEyebrow[lang]} title={ui.sections.chooseTitle[lang]} />
+        <PointsGrid lang={lang} items={whyChoose} variant="plain" />
+      </div>
+    </div>
+  </section>
+
+  <Testimonials lang={lang} />
+  <section class="section-pad-top">
+    <CtaBand lang={lang} />
+  </section>
+</BaseLayout>
+
+<style>
+  .brand-wall {
+    display: grid;
+    grid-template-columns: 34px 1fr 34px;
+    gap: 14px;
+    max-width: 520px;
+    margin-inline: auto;
+    aspect-ratio: 1.05;
+  }
+
+  .pillar {
+    border-radius: 6px;
+    background: linear-gradient(90deg, #8c6322, #e2bd6a 40%, #a67830 70%, #d6ad5a);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
+  }
+
+  .wall {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 18px;
+    border-radius: 10px;
+    background:
+      linear-gradient(115deg, transparent 40%, rgb(190 160 115 / 14%) 41%, transparent 43%),
+      linear-gradient(160deg, transparent 60%, rgb(190 160 115 / 12%) 61%, transparent 63%),
+      radial-gradient(80% 70% at 50% 40%, #fffaf0, #efe2cc);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 #fff;
+  }
+
+  .wall img {
+    width: 42%;
+    filter: drop-shadow(0 6px 10px rgb(90 60 20 / 30%));
+  }
+
+  .wall .wm {
+    width: 62%;
+    filter: none;
+    color: var(--ink);
+  }
+
+  .pillars {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .pillars li {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding-inline: clamp(16px, 3vw, 40px);
+  }
+
+  .pillars li + li {
+    border-inline-start: 1px solid var(--line-2);
+  }
+
+  .pillars h2 {
+    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  }
+
+  .pillars p {
+    color: var(--muted);
+  }
+
+  .offer-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(40px, 6vw, 80px);
+  }
+
+  .offer-grid :global(.points) {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 32px;
+  }
+
+  .offer-grid :global(.points--plain .point) {
+    border-inline-start: 0;
+    padding-inline: 0;
+  }
+
+  .ticks {
+    list-style: none;
+    display: grid;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .ticks li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--ink);
+  }
+
+  .ticks :global(.icon) {
+    flex: none;
+    margin-top: 4px;
+    color: var(--gold-600);
+  }
+
+  .section-pad-top {
+    padding-top: clamp(64px, 9vw, 110px);
+  }
+
+  @media (max-width: 900px) {
+    .pillars,
+    .offer-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .pillars {
+      gap: 36px;
+    }
+
+    .pillars li {
+      padding-inline: 0;
+      border-inline-start: 0 !important;
+    }
+  }
+</style>

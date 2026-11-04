@@ -1,0 +1,157 @@
+---
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/jost/400.css';
+import '@fontsource/jost/500.css';
+import '@fontsource/el-messiri/500.css';
+import '@fontsource/el-messiri/600.css';
+import '@fontsource/el-messiri/700.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@/styles/global.css';
+
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import FloatingActions from '@/components/FloatingActions.astro';
+import { dir, path, type Lang } from '@/i18n';
+import { site } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  /** Language-neutral route, e.g. "/products/pamp/" */
+  route: string;
+  title: string;
+  description: string;
+  /** True when the page itself contains an enquiry form with id="enquiry" */
+  hasForm?: boolean;
+  jsonLd?: Record<string, unknown>[];
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const { lang, route, title, description, hasForm = false, jsonLd = [], ogImage = '/og-image.png', noindex = false } =
+  Astro.props;
+
+const siteUrl = Astro.site ?? new URL('https://www.qrgold.qa');
+const abs = (p: string) => new URL(p, siteUrl).href;
+const canonical = abs(path(lang, route));
+const alternates = { ar: abs(path('ar', route)), en: abs(path('en', route)) };
+const fullTitle = route === '/' ? title : `${title} | ${site.name[lang]}`;
+const enquiryHref = hasForm ? '#enquiry' : `${path(lang, '/contact/')}#enquiry`;
+
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'JewelryStore',
+  '@id': abs('/#business'),
+  name: site.legalName,
+  alternateName: [site.name.en, site.name.ar],
+  description:
+    lang === 'ar'
+      ? 'تاجر ذهب وسبائك في الدوحة، قطر: سبائك بامب السويسرية، سبائك التولة، سبائك الكيلو، العملات الذهبية ومشغولات الذهب عيار 24.'
+      : 'Gold bullion dealer in Doha, Qatar offering PAMP Suisse gold bars, TT bars, 1 kilo bars, gold coins and 24K gold ornaments.',
+  url: abs('/'),
+  logo: abs('/favicon.svg'),
+  image: abs('/og-image.png'),
+  telephone: site.phones[0].replace(/\s/g, ''),
+  email: site.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: site.address.street,
+    addressLocality: site.address.locality,
+    addressCountry: site.address.country,
+  },
+  hasMap: site.maps.directions,
+  openingHours: site.hours.schema,
+  areaServed: { '@type': 'Country', name: 'Qatar' },
+  knowsLanguage: ['ar', 'en'],
+  sameAs: [site.social.instagram, site.social.facebook].filter(Boolean),
+  contactPoint: site.phones.map((p) => ({
+    '@type': 'ContactPoint',
+    telephone: p.replace(/\s/g, ''),
+    contactType: 'sales',
+    availableLanguage: ['Arabic', 'English'],
+  })),
+};
+
+const ld = [business, ...jsonLd];
+---
+
+<!doctype html>
+<html lang={lang} dir={dir(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="ar" href={alternates.ar} />
+    <link rel="alternate" hreflang="en" href={alternates.en} />
+    <link rel="alternate" hreflang="x-default" href={alternates.ar} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    <meta name="theme-color" content="#fbf7f0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name[lang]} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs(ogImage)} />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_QA' : 'en_QA'} />
+    <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_QA' : 'ar_QA'} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      // Arabic is the default. If a visitor previously chose English, send them to the
+      // English page when they arrive from outside the site (internal navigation is untouched).
+      try {
+        var l = location;
+        if (
+          localStorage.getItem('qr-lang') === 'en' &&
+          !/^\/en(\/|$)/.test(l.pathname) &&
+          document.referrer.indexOf(l.origin) !== 0
+        ) {
+          l.replace('/en' + l.pathname + l.search + l.hash);
+        }
+      } catch (e) {}
+    </script>
+    {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}</a>
+    <Header lang={lang} route={route} enquiryHref={enquiryHref} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <FloatingActions lang={lang} enquiryHref={enquiryHref} />
+
+    <script>
+      // Reveal-on-scroll (progressive enhancement; content is visible without JS)
+      const els = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add('is-visible');
+                io.unobserve(e.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+        );
+        els.forEach((el) => io.observe(el));
+      } else {
+        els.forEach((el) => el.classList.add('is-visible'));
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,390 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import EnquiryForm from '@/components/EnquiryForm.astro';
+import ProductArt from '@/components/ProductArt.astro';
+import Skyline from '@/components/Skyline.astro';
+import TrustStrip from '@/components/TrustStrip.astro';
+import PampSpotlight from '@/components/PampSpotlight.astro';
+import CategoryCard from '@/components/CategoryCard.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import PointsGrid from '@/components/PointsGrid.astro';
+import Testimonials from '@/components/Testimonials.astro';
+import Faq from '@/components/Faq.astro';
+import VisitUs from '@/components/VisitUs.astro';
+import CtaBand from '@/components/CtaBand.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { categories } from '@/data/products';
+import { whyGold, whyChoose, steps } from '@/data/content';
+import { faqSchema } from '@/lib/schema';
+import { waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  title: {
+    ar: 'كيو آر جولد | سبائك ذهب بامب وسبائك استثمارية في الدوحة، قطر',
+    en: 'QR Gold | PAMP Gold Bars & Gold Bullion in Doha, Qatar',
+  },
+  description: {
+    ar: 'كيو آر جولد شريكك الموثوق للذهب في الدوحة: سبائك بامب السويسرية 999.9، سبائك التولة، سبائك الكيلو والعملات الذهبية. أرسل استفسارك واحصل على أحدث الأسعار. قرب مترو سوق واقف.',
+    en: 'QR Gold, your trusted gold partner in Doha: 999.9 PAMP Suisse bars, TT bars, 1 kilo bars and gold coins. Send an enquiry for today’s prices. Near Souq Waqif Metro.',
+  },
+  eyebrow: { ar: 'شريكك الموثوق للذهب في قطر', en: 'Qatar’s Trusted Gold Bullion Partner' },
+  h1a: { ar: 'استثمر في', en: 'Invest in' },
+  h1b: { ar: 'الذهب الخالص', en: 'Pure Gold' },
+  subtitle: { ar: 'سبائك ذهب 999.9 بأوزان متعددة', en: '999.9 fine gold bars in multiple weights' },
+  lead: {
+    ar: 'ابنِ ثروتك بالذهب الحقيقي. نقدم سبائك بامب السويسرية وسبائك التولة والكيلو والعملات الذهبية بالقرب من سوق واقف في الدوحة — لغدٍ أكثر أماناً.',
+    en: 'Build your wealth with physical gold. QR Gold offers PAMP Suisse bars, TT bars, kilo bars and gold coins near Souq Waqif, Doha — for a more secure tomorrow.',
+  },
+  formTitle: { ar: 'استفسر عن الذهب', en: 'Enquire About Gold' },
+  waHello: { ar: 'مرحباً كيو آر جولد، أرغب في معرفة أحدث أسعار الذهب.', en: 'Hello QR Gold, I would like the latest gold prices.' },
+};
+---
+
+<BaseLayout
+  lang={lang}
+  route="/"
+  title={t.title[lang]}
+  description={t.description[lang]}
+  hasForm
+  jsonLd={[faqSchema(lang)]}
+>
+  <!-- ============ HERO + ENQUIRY ============ -->
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="sun"></div>
+      <Skyline class="hero-skyline" />
+    </div>
+
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">{t.eyebrow[lang]}</span>
+        <h1 class="display">
+          <span>{t.h1a[lang]}</span>
+          <span class="gold-text">{t.h1b[lang]}</span>
+        </h1>
+        <p class="subtitle">{t.subtitle[lang]}</p>
+        <span class="rule" aria-hidden="true"></span>
+        <p class="lead">{t.lead[lang]}</p>
+        <div class="hero-actions">
+          <a class="btn btn--gold" href={path(lang, '/products/')}>
+            {ui.cta.explore[lang]}
+            <Icon name="arrow" size={18} flip />
+          </a>
+          <a class="btn btn--outline" href={waLink(t.waHello[lang])} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={20} />
+            {ui.cta.latestPrice[lang]}
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-glow"></div>
+        <div class="art-stack">
+          <ProductArt kind="bar" label="100 g" class="art-bar" />
+          <ProductArt kind="pamp" label="100 g" class="art-pamp" />
+        </div>
+        <div class="plinth hero-plinth"></div>
+      </div>
+
+      <EnquiryForm lang={lang} title={t.formTitle[lang]} class="hero-form" />
+
+      <TrustStrip lang={lang} class="hero-trust" />
+    </div>
+  </section>
+
+  <!-- ============ PAMP SPOTLIGHT ============ -->
+  <PampSpotlight lang={lang} />
+
+  <!-- ============ PRODUCTS ============ -->
+  <section class="section" aria-labelledby="cat-title">
+    <div class="container">
+      <SectionHead
+        id="cat-title"
+        eyebrow={ui.sections.productsEyebrow[lang]}
+        title={ui.sections.productsTitle[lang]}
+        lead={ui.sections.productsLead[lang]}
+      />
+      <div class="cat-grid">
+        {categories.map((c, i) => <CategoryCard lang={lang} category={c} featured={i === 0} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WHY GOLD ============ -->
+  <section class="section section--tint why" aria-labelledby="why-title">
+    <div class="container">
+      <SectionHead id="why-title" eyebrow={ui.sections.whyEyebrow[lang]} title={ui.sections.whyTitle[lang]} lead={ui.sections.whyLead[lang]}>
+        <a class="link-more" href={path(lang, '/why-gold/')}>
+          {ui.nav.whyGold[lang]}
+          <Icon name="arrow" size={16} flip />
+        </a>
+      </SectionHead>
+      <PointsGrid lang={lang} items={whyGold} />
+    </div>
+  </section>
+
+  <!-- ============ WHY QR GOLD + HOW TO BUY ============ -->
+  <section class="section" aria-labelledby="choose-title">
+    <div class="container">
+      <SectionHead id="choose-title" eyebrow={ui.sections.chooseEyebrow[lang]} title={ui.sections.chooseTitle[lang]} center />
+      <PointsGrid lang={lang} items={whyChoose} variant="plain" />
+
+      <div class="steps-block">
+        <SectionHead eyebrow={ui.sections.stepsEyebrow[lang]} title={ui.sections.stepsTitle[lang]} center />
+        <PointsGrid lang={lang} items={steps} numbered />
+        <div class="steps-cta reveal">
+          <a class="btn btn--gold" href="#enquiry">
+            {ui.cta.enquire[lang]}
+            <Icon name="arrow" size={18} flip />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Testimonials lang={lang} />
+
+  <!-- ============ FAQ ============ -->
+  <section class="section" aria-labelledby="faq-title">
+    <div class="container">
+      <SectionHead id="faq-title" eyebrow={ui.sections.faqEyebrow[lang]} title={ui.sections.faqTitle[lang]} center />
+      <Faq lang={lang} />
+    </div>
+  </section>
+
+  <VisitUs lang={lang} />
+  <CtaBand lang={lang} hasForm />
+</BaseLayout>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    margin-top: calc(var(--header-h) * -1);
+    padding-top: calc(var(--header-h) + clamp(24px, 4vw, 48px));
+    padding-bottom: clamp(40px, 6vw, 72px);
+    background:
+      radial-gradient(60% 70% at 70% 20%, rgb(255 233 190 / 95%), transparent 65%),
+      radial-gradient(50% 50% at 0% 100%, rgb(238 218 178 / 70%), transparent 70%),
+      linear-gradient(180deg, #fbf1e1 0%, #f8eedd 60%, var(--bg) 100%);
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .sun {
+    position: absolute;
+    top: 6%;
+    inset-inline-end: 22%;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 244 214 / 95%), rgb(255 230 180 / 0%));
+  }
+
+  .hero :global(.hero-skyline) {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 22%;
+    width: min(58%, 820px);
+    opacity: 0.85;
+  }
+
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.75fr) minmax(360px, 420px);
+    grid-template-areas:
+      'copy art form'
+      'trust trust form';
+    column-gap: clamp(16px, 2vw, 32px);
+    row-gap: 32px;
+    align-items: center;
+  }
+
+  .hero-copy {
+    grid-area: copy;
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+
+  .display {
+    display: grid;
+  }
+
+  .subtitle {
+    font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--ink-2);
+  }
+
+  :lang(ar) .subtitle {
+    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .hero-art {
+    grid-area: art;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-self: end;
+    padding-bottom: 8px;
+  }
+
+  .art-glow {
+    position: absolute;
+    inset: 0 -10% 10%;
+    background: radial-gradient(closest-side, rgb(255 226 160 / 70%), transparent);
+  }
+
+  .art-stack {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    aspect-ratio: 1 / 1.1;
+  }
+
+  .art-stack :global(.art-pamp) {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 0;
+    width: 82%;
+    transform: rotate(5deg);
+    filter: drop-shadow(0 24px 30px rgb(60 40 10 / 30%));
+  }
+
+  .art-stack :global(.art-bar) {
+    position: absolute;
+    inset-inline-start: -4%;
+    bottom: 0;
+    width: 64%;
+    z-index: 1;
+    transform: rotate(-7deg);
+    filter: drop-shadow(0 20px 24px rgb(60 40 10 / 35%));
+  }
+
+  .hero-plinth {
+    width: 100%;
+    max-width: 360px;
+    height: 48px;
+    margin-top: -22px;
+  }
+
+  .hero :global(.hero-form) {
+    grid-area: form;
+    align-self: center;
+  }
+
+  .hero :global(.hero-trust) {
+    grid-area: trust;
+    padding: 18px 8px;
+    border-radius: var(--radius-lg);
+    background: rgb(255 253 248 / 70%);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+
+  @media (max-width: 1180px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+      grid-template-areas:
+        'copy form'
+        'art form'
+        'trust trust';
+    }
+
+    .art-stack {
+      max-width: 280px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'copy' 'art' 'form' 'trust';
+      row-gap: 24px;
+    }
+
+    .hero :global(.hero-skyline) {
+      width: 130%;
+      bottom: 46%;
+      opacity: 0.5;
+    }
+
+    .hero-art {
+      margin-top: -8px;
+    }
+
+    .art-stack {
+      max-width: 240px;
+    }
+
+    .hero-plinth {
+      max-width: 280px;
+    }
+
+    .hero-actions .btn {
+      flex: 1 1 auto;
+    }
+  }
+
+  /* ---------- Products ---------- */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  @media (max-width: 1000px) {
+    .cat-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .cat-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ---------- Why / Steps ---------- */
+  .link-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: var(--gold-700);
+  }
+
+  .steps-block {
+    margin-top: clamp(64px, 9vw, 110px);
+  }
+
+  .steps-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 32px;
+  }
+</style>

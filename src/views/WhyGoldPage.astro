@@ -1,0 +1,213 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import ProductArt from '@/components/ProductArt.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import PointsGrid from '@/components/PointsGrid.astro';
+import Faq from '@/components/Faq.astro';
+import CtaBand from '@/components/CtaBand.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { whyGold } from '@/data/content';
+import { faqSchema } from '@/lib/schema';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  title: { ar: 'لماذا الاستثمار في الذهب؟ — دليل الذهب في قطر', en: 'Why Invest in Gold? — A Gold Investment Guide for Qatar' },
+  description: {
+    ar: 'لماذا يعد الذهب استثماراً ذكياً: حفظ الثروة، التحوط من التضخم، السيولة العالمية، تنويع المحفظة والملكية الملموسة. دليل كيو آر جولد للمستثمرين في قطر.',
+    en: 'Why gold is a smart investment: wealth preservation, inflation protection, global liquidity, diversification and tangible ownership. QR Gold’s guide for investors in Qatar.',
+  },
+  eyebrow: { ar: 'استثمار للمستقبل', en: 'A Stronger Tomorrow' },
+  h1a: { ar: 'لماذا', en: 'Why' },
+  h1b: { ar: 'الاستثمار في الذهب؟', en: 'Invest in Gold?' },
+  subtitle: { ar: 'أصل خالد لغدٍ أكثر أماناً', en: 'A timeless asset for a more secure tomorrow' },
+  choose: { ar: 'كيف تختار منتجك الذهبي', en: 'Choosing the Right Gold Product' },
+  chooseLead: {
+    ar: 'لكل هدف استثماري منتج يناسبه. إليك دليلاً سريعاً — وفريقنا جاهز لمساعدتك.',
+    en: 'Every goal has a product that fits. Here is a quick guide — and our team is ready to help.',
+  },
+  guide: [
+    {
+      art: 'pamp' as const,
+      label: '10 g',
+      t: { ar: 'للادخار المنتظم والهدايا', en: 'For regular saving & gifts' },
+      d: { ar: 'سبائك بامب 2.5 – 20 غرام', en: 'PAMP bars 2.5g – 20g' },
+      href: '/products/pamp/',
+    },
+    {
+      art: 'pamp' as const,
+      label: '100 g',
+      t: { ar: 'لبناء محفظة استثمارية', en: 'For building a portfolio' },
+      d: { ar: 'بامب 1 أونصة، 50 و100 غرام، أو سبيكة التولة', en: 'PAMP 1oz, 50g & 100g, or the TT bar' },
+      href: '/products/pamp/',
+    },
+    {
+      art: 'kilo' as const,
+      label: '1 KILO',
+      t: { ar: 'لحفظ الثروة بكميات كبيرة', en: 'For preserving wealth in size' },
+      d: { ar: 'سبيكة 1 كيلو — أقل تكلفة للغرام', en: '1 kilo bar — lowest cost per gram' },
+      href: '/products/1-kilo-bar/',
+    },
+  ],
+};
+---
+
+<BaseLayout lang={lang} route="/why-gold/" title={t.title[lang]} description={t.description[lang]} jsonLd={[faqSchema(lang)]}>
+  <PageHero eyebrow={t.eyebrow[lang]} title={t.h1a[lang]} accent={t.h1b[lang]} subtitle={t.subtitle[lang]} lead={ui.sections.whyLead[lang]}>
+    <a class="btn btn--gold" href={path(lang, '/products/')}>
+      {ui.cta.explore[lang]}
+      <Icon name="arrow" size={18} flip />
+    </a>
+    <div slot="visual" class="why-visual" aria-hidden="true">
+      <ProductArt kind="bar" label="100 g" class="wv-a" />
+      <ProductArt kind="tt" label="10 TOLA" class="wv-b" />
+      <ProductArt kind="coin" label="1 OZ" class="wv-c" />
+      <div class="plinth wv-plinth"></div>
+    </div>
+  </PageHero>
+
+  <section class="section" aria-label={ui.sections.whyTitle[lang]}>
+    <div class="container">
+      <PointsGrid lang={lang} items={whyGold} />
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="choose-title">
+    <div class="container">
+      <SectionHead id="choose-title" eyebrow={ui.sections.stepsEyebrow[lang]} title={t.choose[lang]} lead={t.chooseLead[lang]} />
+      <ul class="guide">
+        {
+          t.guide.map((g) => (
+            <li class="reveal">
+              <a href={path(lang, g.href)}>
+                <div class="g-art">
+                  <ProductArt kind={g.art} label={g.label} shadow={false} />
+                </div>
+                <div>
+                  <h3>{g.t[lang]}</h3>
+                  <p>{g.d[lang]}</p>
+                </div>
+                <Icon name="arrow" size={20} flip />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-title">
+    <div class="container">
+      <SectionHead id="faq-title" eyebrow={ui.sections.faqEyebrow[lang]} title={ui.sections.faqTitle[lang]} center />
+      <Faq lang={lang} />
+    </div>
+  </section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>
+
+<style>
+  .why-visual {
+    position: relative;
+    max-width: 520px;
+    aspect-ratio: 1.1;
+    margin-inline: auto;
+  }
+
+  .why-visual :global(svg) {
+    position: absolute;
+    filter: drop-shadow(0 22px 26px rgb(60 40 10 / 30%));
+  }
+
+  .why-visual :global(.wv-a) {
+    width: 48%;
+    inset-inline-start: 8%;
+    top: 0;
+    transform: rotate(-6deg);
+  }
+
+  .why-visual :global(.wv-b) {
+    width: 44%;
+    inset-inline-start: 38%;
+    top: 6%;
+    transform: rotate(6deg);
+  }
+
+  .why-visual :global(.wv-c) {
+    width: 40%;
+    inset-inline-end: 0;
+    bottom: 6%;
+    z-index: 2;
+  }
+
+  .wv-plinth {
+    position: absolute;
+    inset-inline: 4%;
+    bottom: 0;
+    height: 56px;
+  }
+
+  .guide {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .guide a {
+    display: grid;
+    grid-template-columns: 84px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    height: 100%;
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    transition:
+      transform 0.3s var(--ease),
+      box-shadow 0.3s,
+      border-color 0.3s;
+  }
+
+  .guide a:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+    border-color: var(--gold-300);
+  }
+
+  .g-art {
+    padding: 6px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f8efdf, #efe1c8);
+  }
+
+  .guide h3 {
+    font-size: 1.3rem;
+  }
+
+  :lang(ar) .guide h3 {
+    font-size: 1.12rem;
+  }
+
+  .guide p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .guide a > :global(.icon) {
+    color: var(--gold-600);
+  }
+
+  @media (max-width: 960px) {
+    .guide {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

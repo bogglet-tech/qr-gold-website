@@ -1,0 +1,45 @@
+---
+/** Stylised West Bay skyline silhouette — decorative background for heroes. */
+interface Props {
+  class?: string;
+}
+const { class: cls } = Astro.props;
+---
+
+<svg class:list={['skyline', cls]} viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sky-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cdb084" stop-opacity=".55" />
+      <stop offset="1" stop-color="#cdb084" stop-opacity=".12" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#sky-fade)">
+    <rect x="40" y="150" width="34" height="110" />
+    <rect x="80" y="120" width="28" height="140" />
+    <path d="M118 260V96l14-18 14 18v164z" />
+    <rect x="156" y="140" width="40" height="120" />
+    <!-- Tornado tower (hourglass) -->
+    <path d="M214 260c6-40 12-70 6-100s-6-60 0-90h42c6 30 6 60 0 90s0 60 6 100z" />
+    <rect x="290" y="110" width="30" height="150" />
+    <path d="M330 260V70c0-18 10-34 22-40 12 6 22 22 22 40v190z" />
+    <rect x="384" y="132" width="36" height="128" />
+    <!-- Burj Doha (bullet) -->
+    <path d="M436 260V80c0-36 14-62 26-70 12 8 26 34 26 70v180z" />
+    <rect x="498" y="150" width="30" height="110" />
+    <path d="M538 260V112l18-22 18 22v148z" />
+    <rect x="584" y="100" width="26" height="160" />
+    <rect x="618" y="160" width="44" height="100" />
+    <path d="M672 260V126c0-10 8-20 18-20s18 10 18 20v134z" />
+    <rect x="718" y="170" width="40" height="90" />
+  </g>
+  <rect y="252" width="800" height="8" fill="#cdb084" opacity=".18" />
+</svg>
+
+<style>
+  .skyline {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+</style>

@@ -1,0 +1,300 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import ProductArt from '@/components/ProductArt.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import EnquiryForm from '@/components/EnquiryForm.astro';
+import TrustStrip from '@/components/TrustStrip.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { productsIn, type Category } from '@/data/products';
+import { breadcrumbSchema } from '@/lib/schema';
+import { waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  category: Category;
+}
+const { lang, category: c } = Astro.props;
+const items = productsIn(c.slug);
+const route = `/products/${c.slug}/`;
+const site = Astro.site!;
+const isPamp = c.slug === 'pamp';
+
+const t = {
+  title: {
+    ar: `${c.name.ar} في الدوحة — الأوزان المتوفرة`,
+    en: `${c.name.en} in Doha — Available Weights`,
+  },
+  description: {
+    ar: `${c.description.ar} متوفرة لدى كيو آر جولد قرب سوق واقف، الدوحة. استفسر عن السعر اليوم.`,
+    en: `${c.description.en} Available at QR Gold near Souq Waqif, Doha. Enquire for today’s price.`,
+  },
+  eyebrow: isPamp ? { ar: 'سبائك بامب الذهبية', en: 'PAMP Gold Bars' } : c.short,
+  h1a: isPamp ? { ar: 'سبائك بامب', en: 'PAMP' } : c.name,
+  h1b: isPamp ? { ar: 'الذهبية', en: 'Gold Bars' } : { ar: '', en: '' },
+  subtitle: isPamp
+    ? { ar: 'تميّز عالمي في الذهب الخالص', en: 'World-renowned excellence in pure gold' }
+    : undefined,
+  panelLead: {
+    ar: 'اختر من بين أوزان سبائك بامب لتناسب أهدافك الاستثمارية.',
+    en: 'Choose from a range of PAMP gold bars to suit your investment goals.',
+  },
+  enquireAbout: { ar: `استفسر عن ${c.short.ar}`, en: `Enquire About ${c.short.en}` },
+  wa: {
+    ar: `مرحباً، أرغب في معرفة أسعار ${c.name.ar} المتوفرة.`,
+    en: `Hello, I would like the latest prices for ${c.name.en}.`,
+  },
+  range: { ar: 'المجموعة الكاملة', en: 'The Full Range' },
+  aboutTitle: { ar: 'لماذا بامب؟', en: 'Why PAMP?' },
+  about: [
+    {
+      icon: 'globe' as const,
+      t: { ar: 'اعتراف عالمي', en: 'Recognised Worldwide' },
+      d: {
+        ar: 'بامب من أشهر مصافي الذهب في سويسرا ومعتمدة لدى رابطة سوق لندن للسبائك (LBMA)، وسبائكها مقبولة لدى التجار حول العالم.',
+        en: 'PAMP is one of Switzerland’s best-known refiners and an LBMA Good Delivery accredited refiner — its bars are accepted by dealers worldwide.',
+      },
+    },
+    {
+      icon: 'badge' as const,
+      t: { ar: 'بطاقة فحص مختومة', en: 'Sealed Assay Card' },
+      d: {
+        ar: 'كل سبيكة مختومة في بطاقة فحص تحمل الوزن والنقاء ورقماً تسلسلياً فريداً، ما يحفظ قيمتها ويسهّل إعادة بيعها.',
+        en: 'Every bar is sealed in an assay card stating weight, purity and a unique serial number — protecting its value and making resale simple.',
+      },
+    },
+    {
+      icon: 'scale' as const,
+      t: { ar: 'أوزان لكل هدف', en: 'A Weight for Every Goal' },
+      d: {
+        ar: 'من 2.5 غرام للهدايا والادخار، إلى 100 غرام لبناء محفظة استثمارية بتكلفة أقل للغرام.',
+        en: 'From 2.5g for gifting and saving, up to 100g for building a portfolio at a lower cost per gram.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  route={route}
+  title={t.title[lang]}
+  description={t.description[lang]}
+  hasForm
+  jsonLd={[
+    breadcrumbSchema([
+      { name: ui.nav.home[lang], url: new URL(path(lang, '/'), site).href },
+      { name: ui.nav.products[lang], url: new URL(path(lang, '/products/'), site).href },
+      { name: c.name[lang], url: new URL(path(lang, route), site).href },
+    ]),
+  ]}
+>
+  <PageHero
+    eyebrow={t.eyebrow[lang]}
+    title={t.h1a[lang]}
+    accent={t.h1b[lang] || undefined}
+    subtitle={t.subtitle?.[lang]}
+    lead={c.description[lang]}
+  >
+    <a class="btn btn--gold" href="#enquiry" data-enquire={items[0].slug}>
+      {ui.cta.enquire[lang]}
+      <Icon name="arrow" size={18} flip />
+    </a>
+    <a class="btn btn--outline" href={waLink(t.wa[lang])} target="_blank" rel="noopener">
+      <Icon name="whatsapp" size={20} />
+      {ui.cta.latestPrice[lang]}
+    </a>
+
+    <div slot="visual" class="weights-panel glass">
+      <h2>{ui.product.weights[lang]}</h2>
+      <p>{t.panelLead[lang]}</p>
+      <ul>
+        {
+          items.map((p) => (
+            <li>
+              <a href={path(lang, `/products/${p.slug}/`)}>
+                <ProductArt kind={c.art} label={p.artLabel} title={p.name[lang]} shadow={false} />
+                <span class="ltr">{p.artLabel}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="btn btn--gold btn--block" href="#enquiry">
+        {t.enquireAbout[lang]}
+        <Icon name="arrow" size={18} flip />
+      </a>
+    </div>
+  </PageHero>
+
+  <div class="container crumbs-wrap">
+    <Breadcrumbs
+      lang={lang}
+      items={[
+        { label: ui.nav.home[lang], href: path(lang, '/') },
+        { label: ui.nav.products[lang], href: path(lang, '/products/') },
+        { label: c.short[lang] },
+      ]}
+    />
+  </div>
+
+  <section class="section range" aria-labelledby="range-title">
+    <div class="container">
+      <TrustStrip lang={lang} class="range-trust" />
+      <SectionHead id="range-title" eyebrow={c.short[lang]} title={t.range[lang]} />
+      <div class="product-grid">
+        {items.map((p) => <ProductCard lang={lang} product={p} />)}
+      </div>
+    </div>
+  </section>
+
+  {
+    isPamp && (
+      <section class="section section--tint" aria-labelledby="why-pamp">
+        <div class="container">
+          <SectionHead id="why-pamp" eyebrow={c.short[lang]} title={t.aboutTitle[lang]} center />
+          <ul class="why-pamp">
+            {t.about.map((a) => (
+              <li class="reveal">
+                <span class="icon-badge">
+                  <Icon name={a.icon} size={24} />
+                </span>
+                <h3>{a.t[lang]}</h3>
+                <p>{a.d[lang]}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section enquiry-section">
+    <div class="container narrow">
+      <EnquiryForm lang={lang} product={items[0].slug} title={t.enquireAbout[lang]} variant="full" />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .weights-panel {
+    display: grid;
+    gap: 14px;
+    max-width: 440px;
+    margin-inline-start: auto;
+    padding: clamp(22px, 3vw, 32px);
+    border-radius: var(--radius-lg);
+  }
+
+  .weights-panel h2 {
+    font-size: clamp(1.7rem, 2.6vw, 2.1rem);
+  }
+
+  .weights-panel p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .weights-panel ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-block: 6px;
+  }
+
+  .weights-panel li a {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 10px 6px 8px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    transition:
+      border-color 0.2s,
+      transform 0.25s var(--ease),
+      box-shadow 0.25s;
+  }
+
+  .weights-panel li a:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-400);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .weights-panel li :global(svg) {
+    width: 62px;
+  }
+
+  .weights-panel li span {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .crumbs-wrap {
+    margin-top: -24px;
+    position: relative;
+  }
+
+  .range :global(.range-trust) {
+    margin-bottom: clamp(48px, 7vw, 72px);
+    padding: 20px 8px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .why-pamp {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .why-pamp li {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding: 28px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .why-pamp h3 {
+    font-size: 1.5rem;
+  }
+
+  .why-pamp p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .narrow {
+    max-width: 760px;
+  }
+
+  @media (max-width: 900px) {
+    .weights-panel {
+      margin-inline: auto;
+      max-width: 520px;
+    }
+
+    .why-pamp {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

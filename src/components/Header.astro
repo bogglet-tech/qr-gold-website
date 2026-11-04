@@ -1,0 +1,470 @@
+---
+import logoUrl from '@/assets/brand/logo.svg?url';
+import markUrl from '@/assets/brand/mark.svg?url';
+import wordmarkUrl from '@/assets/brand/wordmark.svg?url';
+import Icon from './Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { site, telLink, waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  route: string;
+  enquiryHref: string;
+}
+
+const { lang, route, enquiryHref } = Astro.props;
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+/** 404 pages have no counterpart URL, so the language switch goes to the other home page. */
+const switchRoute = route === '/404/' ? '/' : route;
+
+const links = [
+  { href: '/', label: ui.nav.home },
+  { href: '/products/', label: ui.nav.products },
+  { href: '/products/pamp/', label: ui.nav.pamp },
+  { href: '/why-gold/', label: ui.nav.whyGold },
+  { href: '/about/', label: ui.nav.about },
+  { href: '/contact/', label: ui.nav.contact },
+];
+
+const isActive = (href: string) =>
+  href === '/'
+    ? route === '/'
+    : href === '/products/'
+      ? route.startsWith('/products/') && !route.startsWith('/products/pamp')
+      : route.startsWith(href);
+---
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="brand" href={path(lang, '/')} aria-label={site.name[lang]}>
+      <img class="brand-full" src={logoUrl} alt="QR Gold — For Gold and Precious Metals" width="72" height="65" />
+      <span class="brand-compact" aria-hidden="true">
+        <img src={markUrl} alt="" width="40" height="39" />
+        <img src={wordmarkUrl} alt="" width="112" height="30" />
+      </span>
+    </a>
+
+    <nav class="nav" aria-label={lang === 'ar' ? 'القائمة الرئيسية' : 'Main navigation'}>
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={path(lang, l.href)} aria-current={isActive(l.href) ? 'page' : undefined}>
+                {l.label[lang]}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <div class="lang-toggle" role="group" aria-label={lang === 'ar' ? 'اللغة' : 'Language'}>
+        {
+          (['ar', 'en'] as Lang[]).map((l) =>
+            l === lang ? (
+              <span class="lang-opt is-active" lang={l} aria-current="true">
+                {l === 'ar' ? 'عربي' : 'EN'}
+              </span>
+            ) : (
+              <a class="lang-opt" href={path(l, switchRoute)} hreflang={l} lang={l} data-lang-switch={l}>
+                {l === 'ar' ? 'عربي' : 'EN'}
+              </a>
+            ),
+          )
+        }
+      </div>
+      <a class="btn btn--gold btn--sm header-cta" href={enquiryHref} data-enquire-link>
+        {ui.cta.enquire[lang]}
+      </a>
+      <button
+        class="menu-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label={ui.nav.menu[lang]}
+        data-menu-open
+      >
+        <Icon name="menu" size={26} />
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer" id="mobile-nav" data-drawer hidden>
+    <div class="drawer-backdrop" data-menu-close></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label={ui.nav.menu[lang]}>
+      <div class="drawer-top">
+        <img src={logoUrl} alt="QR Gold" width="60" height="54" />
+        <button class="menu-btn" type="button" aria-label={ui.nav.close[lang]} data-menu-close>
+          <Icon name="close" size={26} />
+        </button>
+      </div>
+      <ul class="drawer-links">
+        {
+          links.map((l) => (
+            <li>
+              <a href={path(lang, l.href)} aria-current={isActive(l.href) ? 'page' : undefined}>
+                {l.label[lang]}
+                <Icon name="chevron" size={18} flip />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="drawer-actions">
+        <a class="btn btn--gold btn--block" href={enquiryHref} data-menu-close>{ui.cta.enquire[lang]}</a>
+        <div class="drawer-row">
+          <a class="btn btn--outline" href={telLink(site.phones[0])}>
+            <Icon name="phone" size={18} />
+            {ui.cta.call[lang]}
+          </a>
+          <a class="btn btn--wa" href={waLink()} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={18} />
+            {ui.cta.whatsapp[lang]}
+          </a>
+        </div>
+        <a class="drawer-lang" href={path(other, switchRoute)} hreflang={other} lang={other} data-lang-switch={other}>
+          <Icon name="language" size={18} />
+          {ui.nav.switchTo[lang]}
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    transition:
+      background-color 0.3s,
+      box-shadow 0.3s,
+      backdrop-filter 0.3s;
+  }
+
+  .site-header.is-scrolled {
+    background: rgb(251 247 240 / 88%);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 1px 0 var(--line), 0 10px 30px -20px rgb(90 60 15 / 35%);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: var(--header-h);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    flex: none;
+    color: var(--ink);
+  }
+
+  .brand-full {
+    width: 72px;
+    height: auto;
+    transition: width 0.3s var(--ease);
+  }
+
+  .is-scrolled .brand-full {
+    width: 58px;
+  }
+
+  .brand-compact {
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-compact img:first-child {
+    width: 40px;
+  }
+
+  .brand-compact img:last-child {
+    width: 108px;
+  }
+
+  .nav {
+    margin-inline: auto;
+  }
+
+  .nav ul {
+    display: flex;
+    gap: clamp(14px, 2.2vw, 34px);
+    list-style: none;
+  }
+
+  .nav a {
+    position: relative;
+    display: block;
+    padding-block: 8px;
+    font-size: 0.97rem;
+    color: var(--ink-2);
+    transition: color 0.2s;
+  }
+
+  .nav a::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--gold-grad);
+    transform: scaleX(0);
+    transition: transform 0.3s var(--ease);
+  }
+
+  .nav a:hover,
+  .nav a[aria-current='page'] {
+    color: var(--gold-700);
+  }
+
+  .nav a:hover::after,
+  .nav a[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: none;
+  }
+
+  .lang-toggle {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 75%);
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lang-opt {
+    min-width: 52px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: center;
+    color: var(--ink-2);
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .lang-opt[lang='ar'] {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  .lang-opt[lang='en'] {
+    font-family: Jost, sans-serif;
+    letter-spacing: 0.06em;
+  }
+
+  a.lang-opt:hover {
+    color: var(--gold-700);
+  }
+
+  .lang-opt.is-active {
+    color: #fff;
+    background: var(--gold-grad);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  }
+
+  .menu-btn {
+    display: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  /* ---- Drawer ---- */
+  .drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+  }
+
+  .drawer[hidden] {
+    display: none;
+  }
+
+  .drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(29 24 19 / 45%);
+    animation: fade 0.3s var(--ease);
+  }
+
+  .drawer-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: min(380px, 88vw);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 24px calc(24px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    box-shadow: var(--shadow-lg);
+    overflow-y: auto;
+    animation: slide-in 0.35s var(--ease);
+  }
+
+  [dir='rtl'] .drawer-panel {
+    animation-name: slide-in-rtl;
+  }
+
+  .drawer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .drawer-links {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .drawer-links a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 4px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    color: var(--ink);
+  }
+
+  .drawer-links a[aria-current='page'] {
+    color: var(--gold-700);
+  }
+
+  .drawer-links .icon {
+    color: var(--gold-500);
+  }
+
+  .drawer-actions {
+    display: grid;
+    gap: 12px;
+    margin-top: auto;
+  }
+
+  .drawer-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .drawer-lang {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    color: var(--gold-700);
+    font-weight: 500;
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes slide-in-rtl {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .nav,
+    .header-cta {
+      display: none;
+    }
+
+    .menu-btn {
+      display: inline-grid;
+    }
+
+    .header-actions {
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (max-width: 640px) {
+    :root {
+      --header-h: 68px;
+    }
+
+    .brand-full {
+      display: none;
+    }
+
+    .brand-compact {
+      display: flex;
+    }
+
+    .header-actions {
+      gap: 6px;
+    }
+
+    .lang-opt {
+      min-width: 44px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const drawer = document.querySelector<HTMLElement>('[data-drawer]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+
+  const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 12);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const setOpen = (open: boolean) => {
+    if (!drawer || !openBtn) return;
+    drawer.hidden = !open;
+    openBtn.setAttribute('aria-expanded', String(open));
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (open) drawer.querySelector<HTMLElement>('a, button')?.focus();
+    else openBtn.focus({ preventScroll: true });
+  };
+
+  openBtn?.addEventListener('click', () => setOpen(true));
+  drawer?.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer && !drawer.hidden) setOpen(false);
+  });
+
+  // Remember an explicit language choice so it can be respected on return visits.
+  document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((a) =>
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('qr-lang', a.dataset.langSwitch || '');
+      } catch {}
+    }),
+  );
+</script>

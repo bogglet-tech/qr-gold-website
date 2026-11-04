@@ -1,0 +1,187 @@
+---
+import Icon from './Icon.astro';
+import ProductArt from './ProductArt.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { categoryHref, type Category } from '@/data/products';
+
+interface Props {
+  lang: Lang;
+  category: Category;
+  featured?: boolean;
+}
+const { lang, category: c, featured = false } = Astro.props;
+const href = path(lang, categoryHref(c.slug));
+---
+
+<article class:list={['ccard reveal', { 'ccard--featured': featured }]}>
+  <a class="ccard-media" href={href} tabindex="-1" aria-hidden="true">
+    <ProductArt kind={c.art} label={c.artLabel} title={c.name[lang]} />
+    {c.optional && <span class="tag">{ui.product.optional[lang]}</span>}
+  </a>
+  <div class="ccard-body">
+    <h3><a href={href}>{c.name[lang]}</a></h3>
+    <p>{c.description[lang]}</p>
+    <ul class="hl">
+      {
+        c.highlights.map((h) => (
+          <li>
+            <Icon name="check" size={16} />
+            {h[lang]}
+          </li>
+        ))
+      }
+    </ul>
+    <a class="btn btn--gold btn--sm" href={href}>
+      {ui.cta.viewCollection[lang]}
+      <Icon name="arrow" size={16} flip />
+    </a>
+  </div>
+</article>
+
+<style>
+  .ccard {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+    transition:
+      transform 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+
+  .ccard:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow);
+  }
+
+  .ccard-media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    padding: 20px;
+    background:
+      radial-gradient(70% 60% at 50% 35%, #fff8e8, transparent 70%),
+      linear-gradient(180deg, #f6ecd9, #ead9bb);
+  }
+
+  .ccard-media :global(svg) {
+    width: 70%;
+    max-height: 100%;
+    transition: transform 0.5s var(--ease);
+  }
+
+  .ccard:hover .ccard-media :global(svg) {
+    transform: scale(1.05);
+  }
+
+  .tag {
+    position: absolute;
+    top: 14px;
+    inset-inline-end: 14px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    color: var(--gold-800);
+    background: rgb(255 255 255 / 85%);
+    border: 1px solid var(--gold-200);
+  }
+
+  .ccard-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    padding: 22px;
+  }
+
+  h3 {
+    font-size: 1.6rem;
+  }
+
+  :lang(ar) h3 {
+    font-size: 1.35rem;
+  }
+
+  h3 a:hover {
+    color: var(--gold-700);
+  }
+
+  p {
+    font-size: 0.93rem;
+    color: var(--muted);
+  }
+
+  .hl {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 0.85rem;
+    color: var(--ink-2);
+  }
+
+  .hl li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .hl :global(.icon) {
+    color: var(--gold-500);
+  }
+
+  .btn {
+    align-self: flex-start;
+    margin-top: auto;
+  }
+
+  /* Featured (PAMP) spans two columns with the art beside the copy */
+  .ccard--featured {
+    grid-column: span 2;
+    flex-direction: row;
+    background: linear-gradient(135deg, #0f1d4a, #15275e 60%, #0b1638);
+    border-color: #26386f;
+    color: #d8cfbf;
+  }
+
+  .ccard--featured .ccard-media {
+    flex: 0 0 46%;
+    aspect-ratio: auto;
+    background: radial-gradient(70% 70% at 50% 45%, rgb(226 189 106 / 22%), transparent 70%);
+  }
+
+  .ccard--featured .ccard-body {
+    justify-content: center;
+    padding: clamp(24px, 3vw, 40px);
+  }
+
+  .ccard--featured h3 {
+    color: #f6e7c4;
+    font-size: clamp(1.8rem, 2.6vw, 2.3rem);
+  }
+
+  .ccard--featured p,
+  .ccard--featured .hl {
+    color: #c9c3d6;
+  }
+
+  .ccard--featured .hl :global(.icon) {
+    color: var(--gold-300);
+  }
+
+  @media (max-width: 760px) {
+    .ccard--featured {
+      grid-column: auto;
+      flex-direction: column;
+    }
+
+    .ccard--featured .ccard-media {
+      aspect-ratio: 4 / 3;
+    }
+  }
+</style>

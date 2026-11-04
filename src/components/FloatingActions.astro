@@ -1,0 +1,153 @@
+---
+import Icon from './Icon.astro';
+import type { Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { site, telLink, waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  enquiryHref: string;
+}
+const { lang, enquiryHref } = Astro.props;
+const waText = ui.form.waGreeting[lang];
+---
+
+<a class="wa-float" href={waLink(waText)} target="_blank" rel="noopener" aria-label={ui.cta.chatWhatsapp[lang]}>
+  <Icon name="whatsapp" size={30} />
+  <span class="wa-float-label">{ui.cta.chatWhatsapp[lang]}</span>
+</a>
+
+<nav class="action-bar" aria-label={lang === 'ar' ? 'تواصل سريع' : 'Quick contact'}>
+  <a href={telLink(site.phones[0])} class="ab-item">
+    <Icon name="phone" size={20} />
+    <span>{ui.cta.call[lang]}</span>
+  </a>
+  <a href={waLink(waText)} target="_blank" rel="noopener" class="ab-item ab-wa">
+    <Icon name="whatsapp" size={20} />
+    <span>{ui.cta.whatsapp[lang]}</span>
+  </a>
+  <a href={enquiryHref} class="ab-enquire" data-enquire-link>
+    <Icon name="send" size={18} />
+    <span>{ui.cta.enquire[lang]}</span>
+  </a>
+</nav>
+
+<style>
+  .wa-float {
+    position: fixed;
+    inset-inline-end: 24px;
+    bottom: 24px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding-inline: 15px;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--wa);
+    box-shadow: 0 14px 30px -10px rgb(20 120 60 / 65%);
+    transition: transform 0.3s var(--ease), padding 0.3s var(--ease);
+  }
+
+  .wa-float::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid var(--wa);
+    animation: pulse 2.6s var(--ease) infinite;
+    pointer-events: none;
+  }
+
+  .wa-float-label {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 500;
+    transition: max-width 0.4s var(--ease);
+  }
+
+  .wa-float:hover {
+    transform: translateY(-2px);
+    padding-inline-end: 22px;
+  }
+
+  .wa-float:hover .wa-float-label,
+  .wa-float:focus-visible .wa-float-label {
+    max-width: 220px;
+  }
+
+  @keyframes pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    70%,
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+  }
+
+  .action-bar {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .wa-float {
+      display: none;
+    }
+
+    :global(body) {
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+
+    .action-bar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 45;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.6fr;
+      gap: 8px;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgb(255 252 246 / 94%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -10px 30px -18px rgb(90 60 15 / 40%);
+    }
+
+    .ab-item,
+    .ab-enquire {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 50px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .ab-item {
+      flex-direction: column;
+      gap: 0;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .ab-wa {
+      color: #138a43;
+    }
+
+    .ab-enquire {
+      color: #fff;
+      background: var(--gold-grad);
+      box-shadow: 0 8px 20px -10px rgb(140 95 25 / 70%);
+    }
+  }
+</style>

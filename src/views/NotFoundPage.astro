@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductArt from '@/components/ProductArt.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<BaseLayout lang={lang} route="/404/" title={ui.notFound.title[lang]} description={ui.notFound.body[lang]} noindex>
+  <section class="nf">
+    <div class="container">
+      <ProductArt kind="coin" label="404" class="nf-art" />
+      <h1 class="h2">{ui.notFound.title[lang]}</h1>
+      <p class="lead">{ui.notFound.body[lang]}</p>
+      <div class="nf-actions">
+        <a class="btn btn--gold" href={path(lang, '/')}>
+          {ui.notFound.home[lang]}
+          <Icon name="arrow" size={18} flip />
+        </a>
+        <a class="btn btn--outline" href={path(lang, '/products/')}>{ui.cta.allProducts[lang]}</a>
+      </div>
+    </div>
+  </section>
+  {
+    lang === 'ar' && (
+      <script is:inline>
+        if (/^\/en\//.test(location.pathname)) location.replace('/en/404/');
+      </script>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .nf {
+    padding-block: clamp(48px, 8vw, 110px);
+    text-align: center;
+  }
+
+  .nf .container {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+  }
+
+  .nf :global(.nf-art) {
+    width: 220px;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+</style>

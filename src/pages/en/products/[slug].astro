@@ -1,0 +1,10 @@
+---
+import CollectionPage from '@/views/CollectionPage.astro';
+import ProductPage from '@/views/ProductPage.astro';
+import { productStaticPaths } from '@/lib/routes';
+
+export const getStaticPaths = productStaticPaths;
+const { category, product } = Astro.props;
+---
+
+{category ? <CollectionPage lang="en" category={category} /> : <ProductPage lang="en" product={product!} />}

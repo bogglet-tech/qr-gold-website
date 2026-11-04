@@ -1,0 +1,221 @@
+---
+import Icon from './Icon.astro';
+import SectionHead from './SectionHead.astro';
+import type { Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { site, telLink, waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+  /** Hide the section heading (e.g. when embedded on the contact page) */
+  bare?: boolean;
+}
+const { lang, bare = false } = Astro.props;
+const c = ui.contact;
+---
+
+<section class:list={['section visit', { 'visit--bare': bare }]} aria-labelledby={bare ? undefined : 'visit-title'}>
+  <div class="container">
+    {
+      !bare && (
+        <SectionHead id="visit-title" eyebrow={ui.sections.visitEyebrow[lang]} title={ui.sections.visitTitle[lang]} lead={ui.sections.visitLead[lang]} />
+      )
+    }
+    <div class="visit-grid">
+      <div class="map reveal">
+        <iframe
+          src={site.maps.embed}
+          title={c.mapTitle[lang]}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen></iframe>
+        <div class="map-pin glass">
+          <img src="/favicon.svg" alt="" width="36" height="36" />
+          <span>
+            <strong>{site.name[lang]}</strong>
+            <span>{lang === 'ar' ? 'قرب مترو سوق واقف' : 'Near Souq Waqif Metro'}</span>
+          </span>
+        </div>
+      </div>
+
+      <ul class="info reveal">
+        <li>
+          <span class="icon-badge"><Icon name="pin" /></span>
+          <div>
+            <h3>{c.location[lang]}</h3>
+            <p>{site.address[lang]}</p>
+            <a class="link" href={site.maps.directions} target="_blank" rel="noopener">
+              {ui.cta.directions[lang]}
+              <Icon name="arrow" size={16} flip />
+            </a>
+          </div>
+        </li>
+        <li>
+          <span class="icon-badge"><Icon name="phone" /></span>
+          <div>
+            <h3>{c.phone[lang]}</h3>
+            <p>
+              {
+                site.phones.map((p, i) => (
+                  <>
+                    {i > 0 && <span class="sep"> · </span>}
+                    <a class="ltr" href={telLink(p)}>{p}</a>
+                  </>
+                ))
+              }
+            </p>
+          </div>
+        </li>
+        <li>
+          <span class="icon-badge"><Icon name="whatsapp" /></span>
+          <div>
+            <h3>{c.whatsapp[lang]}</h3>
+            <p><a class="ltr" href={waLink()} target="_blank" rel="noopener">{site.phones[0]}</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="icon-badge"><Icon name="mail" /></span>
+          <div>
+            <h3>{c.email[lang]}</h3>
+            <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
+          </div>
+        </li>
+        <li>
+          <span class="icon-badge"><Icon name="clock" /></span>
+          <div>
+            <h3>{c.hours[lang]}</h3>
+            <p>{site.hours[lang]}</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .visit--bare {
+    padding-top: 0;
+  }
+
+  .visit-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .map {
+    position: relative;
+    min-height: 420px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--bg-2);
+  }
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    filter: sepia(0.25) saturate(0.9);
+  }
+
+  .map-pin {
+    position: absolute;
+    top: 16px;
+    inset-inline-start: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.85rem;
+    box-shadow: var(--shadow);
+  }
+
+  .map-pin strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .map-pin span span {
+    color: var(--muted);
+  }
+
+  .info {
+    list-style: none;
+    display: grid;
+    gap: 2px;
+    padding: 10px 26px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .info li {
+    display: flex;
+    gap: 16px;
+    padding-block: 16px;
+  }
+
+  .info li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .info .icon-badge {
+    width: 46px;
+    height: 46px;
+  }
+
+  h3 {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+    margin-bottom: 4px;
+  }
+
+  :lang(ar) h3 {
+    font-size: 0.92rem;
+    letter-spacing: 0;
+  }
+
+  .info p {
+    color: var(--ink);
+  }
+
+  .info a:hover {
+    color: var(--gold-700);
+  }
+
+  .sep {
+    color: var(--muted);
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--gold-700);
+  }
+
+  @media (max-width: 900px) {
+    .visit-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .map {
+      min-height: 320px;
+    }
+  }
+</style>

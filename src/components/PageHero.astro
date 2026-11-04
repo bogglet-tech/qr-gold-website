@@ -1,0 +1,121 @@
+---
+/**
+ * Hero for inner pages: eyebrow, two-tone headline, lead and an optional visual on the
+ * inline-end side. Pass the visual via the "visual" slot and CTAs via the default slot.
+ */
+import Skyline from './Skyline.astro';
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  /** Second line, rendered in gold */
+  accent?: string;
+  subtitle?: string;
+  lead?: string;
+}
+const { eyebrow, title, accent, subtitle, lead } = Astro.props;
+const hasVisual = Astro.slots.has('visual');
+---
+
+<section class:list={['page-hero', { 'has-visual': hasVisual }]}>
+  <div class="hero-bg" aria-hidden="true">
+    <Skyline class="hero-skyline" />
+  </div>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">{eyebrow}</span>
+      <h1 class="display">
+        {title}
+        {accent && <span class="gold-text">{accent}</span>}
+      </h1>
+      {subtitle && <p class="subtitle">{subtitle}</p>}
+      <span class="rule" aria-hidden="true"></span>
+      {lead && <p class="lead">{lead}</p>}
+      {Astro.slots.has('default') && <div class="hero-actions"><slot /></div>}
+    </div>
+    {hasVisual && <div class="hero-visual"><slot name="visual" /></div>}
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    overflow: hidden;
+    margin-top: calc(var(--header-h) * -1);
+    padding-top: calc(var(--header-h) + clamp(36px, 6vw, 72px));
+    padding-bottom: clamp(56px, 8vw, 96px);
+    background:
+      radial-gradient(70% 90% at 85% 10%, rgb(255 236 196 / 90%), transparent 60%),
+      radial-gradient(60% 60% at 0% 100%, rgb(240 220 180 / 60%), transparent 70%),
+      linear-gradient(180deg, #fbf3e5, var(--bg));
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .page-hero :global(.hero-skyline) {
+    position: absolute;
+    inset-inline-end: -4%;
+    bottom: 0;
+    width: min(62%, 860px);
+    opacity: 0.8;
+  }
+
+  .hero-grid {
+    position: relative;
+    display: grid;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .has-visual .hero-grid {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+
+  .display {
+    display: grid;
+  }
+
+  .subtitle {
+    font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--ink-2);
+  }
+
+  :lang(ar) .subtitle {
+    letter-spacing: 0;
+    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .hero-visual {
+    position: relative;
+  }
+
+  @media (max-width: 900px) {
+    .has-visual .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .page-hero :global(.hero-skyline) {
+      width: 120%;
+      opacity: 0.45;
+    }
+  }
+</style>

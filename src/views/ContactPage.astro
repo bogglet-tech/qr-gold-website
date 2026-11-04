@@ -1,0 +1,247 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import EnquiryForm from '@/components/EnquiryForm.astro';
+import VisitUs from '@/components/VisitUs.astro';
+import Skyline from '@/components/Skyline.astro';
+import Icon from '@/components/Icon.astro';
+import type { IconName } from '@/components/icons';
+import type { Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { site, telLink, waLink } from '@/config/site';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  title: { ar: 'تواصل معنا — كيو آر جولد، الدوحة', en: 'Contact QR Gold — Gold Bullion Dealer in Doha' },
+  description: {
+    ar: 'تواصل مع كيو آر جولد للاستفسار عن أسعار الذهب وسبائك بامب: هاتف وواتساب +974 5099 9313، البريد qrgoldqatar@gmail.com. قرب محطة مترو سوق واقف، الدوحة.',
+    en: 'Contact QR Gold for gold prices and PAMP bars: phone & WhatsApp +974 5099 9313, email qrgoldqatar@gmail.com. Near Souq Waqif Metro Station, Doha.',
+  },
+  eyebrow: { ar: 'شريكك الموثوق للذهب في قطر', en: 'Qatar’s Trusted Gold Bullion Partner' },
+  h1a: { ar: 'تواصل', en: 'Contact' },
+  h1b: { ar: 'معنا', en: 'Us' },
+  subtitle: { ar: 'نحن هنا لمساعدتك', en: 'We are here to help' },
+  lead: {
+    ar: 'لديك سؤال عن منتجاتنا أو الأسعار أو خدماتنا؟ فريقنا جاهز لمساعدتك. تواصل مع كيو آر جولد للحصول على نصيحة موثوقة وأحدث الأسعار وتجربة استثمار آمنة في قطر.',
+    en: 'Have a question about our gold products, pricing or services? Our team is ready to assist. Get in touch with QR Gold for reliable advice, the latest prices and a secure investment experience in Qatar.',
+  },
+  formTitle: { ar: 'استفسر عن الذهب', en: 'Enquire About Gold' },
+  speak: { ar: 'تحدث مع فريقنا', en: 'Speak to Our Team' },
+  speakBody: {
+    ar: 'تفضّل الاتصال؟ فريقنا متاح لمناقشة احتياجاتك الاستثمارية والمنتجات وأحدث أسعار الذهب.',
+    en: 'Prefer to talk? Our team is available to discuss your investment needs, product options and the latest gold prices.',
+  },
+};
+
+const cards: { icon: IconName; label: string; value: string; href?: string; ltr?: boolean; ext?: boolean }[] = [
+  { icon: 'phone', label: ui.contact.phone[lang], value: site.phones.join('  ·  '), href: telLink(site.phones[0]), ltr: true },
+  { icon: 'whatsapp', label: ui.contact.whatsapp[lang], value: site.phones[0], href: waLink(), ltr: true, ext: true },
+  { icon: 'mail', label: ui.contact.email[lang], value: site.email, href: `mailto:${site.email}` },
+  { icon: 'clock', label: ui.contact.hours[lang], value: site.hours[lang] },
+];
+---
+
+<BaseLayout lang={lang} route="/contact/" title={t.title[lang]} description={t.description[lang]} hasForm>
+  <section class="contact-hero">
+    <div class="bg" aria-hidden="true"><Skyline class="ch-skyline" /></div>
+    <div class="container ch-grid">
+      <div class="ch-copy">
+        <span class="eyebrow">{t.eyebrow[lang]}</span>
+        <h1 class="display">
+          <span>{t.h1a[lang]} <span class="gold-text">{t.h1b[lang]}</span></span>
+        </h1>
+        <p class="subtitle">{t.subtitle[lang]}</p>
+        <span class="rule" aria-hidden="true"></span>
+        <p class="lead">{t.lead[lang]}</p>
+
+        <ul class="cards">
+          {
+            cards.map((c) => (
+              <li>
+                <span class="icon-badge">
+                  <Icon name={c.icon} size={22} />
+                </span>
+                <span class="c-label">{c.label}</span>
+                {c.href ? (
+                  <a class:list={['c-value', { ltr: c.ltr }]} href={c.href} {...(c.ext ? { target: '_blank', rel: 'noopener' } : {})}>
+                    {c.value}
+                  </a>
+                ) : (
+                  <span class="c-value">{c.value}</span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="ch-side">
+        <EnquiryForm lang={lang} variant="full" title={t.formTitle[lang]} />
+
+        <div class="speak glass">
+          <span class="icon-badge"><Icon name="headset" size={26} /></span>
+          <div>
+            <h2>{t.speak[lang]}</h2>
+            <p>{t.speakBody[lang]}</p>
+            <div class="speak-actions">
+              <a class="btn btn--gold btn--sm" href={telLink(site.phones[0])}>
+                <Icon name="phone" size={16} />
+                {ui.cta.callNow[lang]}
+              </a>
+              <a class="btn btn--outline btn--sm" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
+                <Icon name="whatsapp" size={18} />
+                {ui.cta.chatWhatsapp[lang]}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <VisitUs lang={lang} />
+</BaseLayout>
+
+<style>
+  .contact-hero {
+    position: relative;
+    overflow: hidden;
+    margin-top: calc(var(--header-h) * -1);
+    padding-top: calc(var(--header-h) + clamp(32px, 5vw, 64px));
+    padding-bottom: clamp(48px, 6vw, 80px);
+    background:
+      radial-gradient(60% 70% at 80% 10%, rgb(255 233 190 / 95%), transparent 65%),
+      linear-gradient(180deg, #fbf1e1, var(--bg));
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .contact-hero :global(.ch-skyline) {
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: 0;
+    width: min(55%, 760px);
+    opacity: 0.55;
+  }
+
+  .ch-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr minmax(360px, 460px);
+    gap: clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+
+  .ch-copy {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+
+  .subtitle {
+    font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--ink-2);
+  }
+
+  :lang(ar) .subtitle {
+    letter-spacing: 0;
+    font-size: 1.2rem;
+  }
+
+  .cards {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .cards li {
+    display: grid;
+    gap: 6px;
+    padding: 18px;
+    border-radius: var(--radius);
+    background: rgb(255 253 248 / 80%);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(6px);
+  }
+
+  .cards .icon-badge {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 4px;
+  }
+
+  .c-label {
+    font-size: 0.74rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+  }
+
+  :lang(ar) .c-label {
+    font-size: 0.88rem;
+    letter-spacing: 0;
+  }
+
+  .c-value {
+    font-weight: 500;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  a.c-value:hover {
+    color: var(--gold-700);
+  }
+
+  .ch-side {
+    display: grid;
+    gap: 18px;
+  }
+
+  .speak {
+    display: flex;
+    gap: 16px;
+    padding: 22px;
+    border-radius: var(--radius-lg);
+  }
+
+  .speak h2 {
+    font-size: 1.5rem;
+  }
+
+  .speak p {
+    margin-top: 4px;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+
+  .speak-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 960px) {
+    .ch-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
