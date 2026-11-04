@@ -90,6 +90,8 @@ html {
 
 body {
   margin: 0;
+  /* Cormorant defaults to old-style figures ("ı kg"); weights and purities read better as lining figures */
+  font-variant-numeric: lining-nums;
   background: var(--bg);
   color: var(--ink-2);
   font-family: var(--font-body);
@@ -501,6 +503,13 @@ select.input {
 [dir='rtl'] input[type='email'] {
   direction: ltr;
   text-align: right;
+}
+
+/* These inputs are LTR, so their logical padding flips; keep room for the icon on the right */
+[dir='rtl'] input[type='tel'].input,
+[dir='rtl'] input[type='email'].input {
+  padding-left: 16px;
+  padding-right: 48px;
 }
 
 [dir='rtl'] input[type='tel']::placeholder,

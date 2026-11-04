@@ -1,0 +1,325 @@
+---
+/**
+ * Testimonials: headline + facts on one side, a slowly scrolling column of review cards on the other.
+ * Reviews come from data/content.ts (currently SAMPLE text — replace with real reviews before launch).
+ * Stats are factual only: product purity and the Instagram following (update the figure as it grows).
+ */
+import type { Lang } from '@/i18n';
+import { testimonials } from '@/data/content';
+import { site } from '@/config/site';
+import worldMapUrl from '@/assets/world-map.svg?url';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  title: { ar: 'ثقة عملائنا في الدوحة', en: 'Trusted by gold buyers across Doha' },
+  body: {
+    ar: 'كيو آر جولد متجر للذهب والسبائك قرب سوق واقف، يقدم سبائك بامب السويسرية وسبائك التولة والكيلو بأسعار شفافة وخدمة شخصية.',
+    en: 'QR Gold is a gold bullion shop beside Souq Waqif, offering PAMP Suisse, TT and kilo bars with transparent pricing and personal service.',
+  },
+  stats: [
+    { n: '999.9', l: { ar: 'نقاء كل سبيكة', en: 'Fine gold in every bar' } },
+    { n: '5K+', l: { ar: 'متابع على إنستغرام', en: 'Followers on Instagram' }, href: site.social.instagram },
+  ],
+  rating: { ar: 'تقييم 5 من 5', en: 'Rated 5 out of 5' },
+};
+
+// Repeat the list so the column can loop seamlessly (second copy is hidden from assistive tech)
+const reviews = testimonials;
+---
+
+<section class="tw" aria-labelledby="tw-title">
+  <div class="map" aria-hidden="true" style={`--map: url(${worldMapUrl})`}></div>
+  <div class="container tw-grid">
+    <div class="tw-copy">
+      <h2 id="tw-title">{t.title[lang]}</h2>
+      <p>{t.body[lang]}</p>
+      <dl class="tw-stats">
+        {
+          t.stats.map((s) => (
+            <div>
+              <dt>
+                <bdi>{s.n}</bdi>
+              </dt>
+              <dd>
+                {s.href ? (
+                  <a href={s.href} target="_blank" rel="noopener">
+                    {s.l[lang]}
+                  </a>
+                ) : (
+                  s.l[lang]
+                )}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <div class="tw-wall">
+      <div class="tw-track">
+        {
+          [0, 1].map((copy) => (
+            <ul class="tw-list" aria-hidden={copy === 1 ? 'true' : undefined}>
+              {reviews.map((r) => (
+                <li class="tw-card">
+                  <blockquote>
+                    <p>{r.quote[lang]}</p>
+                  </blockquote>
+                  <div class="tw-who">
+                    <span class="avatar" aria-hidden="true">
+                      <svg viewBox="0 0 40 40">
+                        <circle cx="20" cy="15" r="7.5" />
+                        <path d="M6 38c1.5-8 7-12 14-12s12.5 4 14 12z" />
+                      </svg>
+                    </span>
+                    <span>
+                      <strong>
+                        {r.name[lang]}
+                        {lang === 'ar' ? '، ' : ', '}
+                        {r.role[lang]}
+                      </strong>
+                      <span class="stars" role="img" aria-label={t.rating[lang]}>
+                        ★★★★★
+                      </span>
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tw {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(72px, 10vw, 130px);
+    background: var(--bg);
+  }
+
+  /* Faint world map behind the section (Natural Earth land outlines, public domain) */
+  .map {
+    position: absolute;
+    inset: 4% -4% 0;
+    background: #e8e1d5;
+    /* Map shape × horizontal fade: full strength in the middle, gone well before the side margins */
+    -webkit-mask:
+      var(--map) center / contain no-repeat,
+      linear-gradient(90deg, transparent 0%, transparent 4%, #000 34%, #000 66%, transparent 96%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask:
+      var(--map) center / contain no-repeat,
+      linear-gradient(90deg, transparent 0%, transparent 4%, #000 34%, #000 66%, transparent 96%, transparent 100%);
+    mask-composite: intersect;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  .tw-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 96px);
+    align-items: center;
+  }
+
+  .tw-copy {
+    display: grid;
+    gap: 22px;
+    max-width: 480px;
+  }
+
+  .tw-copy h2 {
+    font-size: clamp(2.6rem, 5vw, 4.4rem);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+  }
+
+  :lang(ar) .tw-copy h2 {
+    font-size: clamp(2.1rem, 4vw, 3.4rem);
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .tw-copy > p {
+    font-size: 1.05rem;
+    color: var(--ink-2);
+  }
+
+  .tw-stats {
+    display: grid;
+    gap: 28px;
+    margin: 28px 0 0;
+  }
+
+  .tw-stats dt {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 3.6vw, 3rem);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  :lang(ar) .tw-stats dt {
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  .tw-stats dd {
+    margin: 6px 0 0;
+    font-size: 1.15rem;
+    color: var(--ink-2);
+  }
+
+  .tw-stats a:hover {
+    color: var(--gold-700);
+  }
+
+  /* ---------- Scrolling column ---------- */
+  .tw-wall {
+    height: clamp(460px, 52vw, 640px);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  }
+
+  .tw-track {
+    display: grid;
+  }
+
+  .tw-list {
+    list-style: none;
+    display: grid;
+    gap: 28px;
+    padding: 0 10px 28px;
+  }
+
+  .tw-card {
+    display: grid;
+    gap: 18px;
+    padding: 26px 26px 22px;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow:
+      0 1px 2px rgb(60 40 10 / 6%),
+      0 18px 40px -26px rgb(60 40 10 / 40%);
+  }
+
+  blockquote {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  :lang(ar) blockquote {
+    line-height: 1.9;
+  }
+
+  .tw-who {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #e9e3d8;
+  }
+
+  .avatar svg {
+    width: 100%;
+    height: 100%;
+    fill: #4a443c;
+  }
+
+  .tw-who strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 500;
+    color: var(--gold-600);
+  }
+
+  .stars {
+    display: block;
+    margin-top: 2px;
+    font-size: 1.15rem;
+    letter-spacing: 0.18em;
+    color: var(--gold-500);
+  }
+
+  /* Slow upward drift, paused on hover; still list when motion is reduced */
+  @media (prefers-reduced-motion: no-preference) {
+    .tw-track {
+      animation: drift-up 38s linear infinite;
+    }
+
+    .tw-wall:hover .tw-track,
+    .tw-wall:focus-within .tw-track {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tw-list[aria-hidden='true'] {
+      display: none;
+    }
+
+    .tw-wall {
+      height: auto;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  @keyframes drift-up {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+
+  @media (max-width: 900px) {
+    /* Narrow screens: enlarge the map so it still reads behind the content */
+    .map {
+      inset: 0;
+      -webkit-mask-size: 260% auto, 100% 100%;
+      mask-size: 260% auto, 100% 100%;
+      -webkit-mask-position: 55% 30%, center;
+      mask-position: 55% 30%, center;
+    }
+
+    .tw-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .tw-copy {
+      max-width: none;
+    }
+
+    .tw-stats {
+      grid-template-columns: 1fr 1fr;
+      margin-top: 8px;
+    }
+
+    .tw-wall {
+      height: 480px;
+    }
+  }
+</style>

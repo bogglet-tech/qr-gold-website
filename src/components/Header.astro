@@ -2,6 +2,9 @@
 import logoUrl from '@/assets/brand/logo.svg?url';
 import markUrl from '@/assets/brand/mark.svg?url';
 import wordmarkUrl from '@/assets/brand/wordmark.svg?url';
+import logoGoldUrl from '@/assets/brand/logo-gold.svg?url';
+import markGoldUrl from '@/assets/brand/mark-gold.svg?url';
+import wordmarkGoldUrl from '@/assets/brand/wordmark-gold.svg?url';
 import Icon from './Icon.astro';
 import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
@@ -11,9 +14,11 @@ interface Props {
   lang: Lang;
   route: string;
   enquiryHref: string;
+  /** Transparent header with light text, for pages that open on a dark hero */
+  overlay?: boolean;
 }
 
-const { lang, route, enquiryHref } = Astro.props;
+const { lang, route, enquiryHref, overlay = false } = Astro.props;
 const other: Lang = lang === 'ar' ? 'en' : 'ar';
 /** 404 pages have no counterpart URL, so the language switch goes to the other home page. */
 const switchRoute = route === '/404/' ? '/' : route;
@@ -35,13 +40,18 @@ const isActive = (href: string) =>
       : route.startsWith(href);
 ---
 
-<header class="site-header" data-header>
+<header class:list={['site-header', { overlay }]} data-header>
   <div class="container header-inner">
     <a class="brand" href={path(lang, '/')} aria-label={site.name[lang]}>
-      <img class="brand-full" src={logoUrl} alt="QR Gold — For Gold and Precious Metals" width="72" height="65" />
+      <span class="brand-full">
+        <img class="on-light" src={logoUrl} alt="QR Gold — For Gold and Precious Metals" width="72" height="65" />
+        {overlay && <img class="on-dark" src={logoGoldUrl} alt="" aria-hidden="true" width="72" height="65" />}
+      </span>
       <span class="brand-compact" aria-hidden="true">
-        <img src={markUrl} alt="" width="40" height="39" />
-        <img src={wordmarkUrl} alt="" width="112" height="30" />
+        <img class="on-light" src={markUrl} alt="" width="40" height="39" />
+        <img class="on-light" src={wordmarkUrl} alt="" width="112" height="30" />
+        {overlay && <img class="on-dark" src={markGoldUrl} alt="" width="40" height="39" />}
+        {overlay && <img class="on-dark" src={wordmarkGoldUrl} alt="" width="112" height="30" />}
       </span>
     </a>
 
@@ -166,13 +176,53 @@ const isActive = (href: string) =>
   }
 
   .brand-full {
+    display: flex;
+  }
+
+  .brand-full img {
     width: 72px;
     height: auto;
     transition: width 0.3s var(--ease);
   }
 
-  .is-scrolled .brand-full {
+  .is-scrolled .brand-full img {
     width: 58px;
+  }
+
+  .on-dark {
+    display: none;
+  }
+
+  /* ---- Overlay mode: over a dark hero, until the page scrolls ---- */
+  .overlay:not(.is-scrolled) .on-light {
+    display: none;
+  }
+
+  .overlay:not(.is-scrolled) .on-dark {
+    display: block;
+  }
+
+  .overlay:not(.is-scrolled) .nav a {
+    color: #e9dfcb;
+  }
+
+  .overlay:not(.is-scrolled) .nav a:hover,
+  .overlay:not(.is-scrolled) .nav a[aria-current='page'] {
+    color: var(--gold-300);
+  }
+
+  .overlay:not(.is-scrolled) .lang-toggle {
+    background: rgb(255 255 255 / 8%);
+    border-color: rgb(226 194 122 / 35%);
+    box-shadow: none;
+  }
+
+  .overlay:not(.is-scrolled) a.lang-opt {
+    color: #e9dfcb;
+  }
+
+  .overlay:not(.is-scrolled) .menu-btn[data-menu-open] {
+    color: #f3e8d2;
   }
 
   .brand-compact {
@@ -181,11 +231,11 @@ const isActive = (href: string) =>
     gap: 8px;
   }
 
-  .brand-compact img:first-child {
+  .brand-compact img[width='40'] {
     width: 40px;
   }
 
-  .brand-compact img:last-child {
+  .brand-compact img[width='112'] {
     width: 108px;
   }
 

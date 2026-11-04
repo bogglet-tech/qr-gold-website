@@ -1,7 +1,6 @@
 ---
-import { Image } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProductArt from '@/components/ProductArt.astro';
+import ProductVisual from '@/components/ProductVisual.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import EnquiryForm from '@/components/EnquiryForm.astro';
 import Breadcrumbs from '@/components/Breadcrumbs.astro';
@@ -66,13 +65,14 @@ const description =
       <div class="pd-grid">
         <div class="pd-media">
           <div class="pd-stage">
-            {
-              p.image ? (
-                <Image src={p.image} alt={p.name[lang]} widths={[480, 720, 960]} sizes="(max-width: 900px) 90vw, 560px" loading="eager" />
-              ) : (
-                <ProductArt kind={cat.art} label={p.artLabel} title={p.name[lang]} />
-              )
-            }
+            <ProductVisual
+              kind={cat.art}
+              label={p.artLabel}
+              image={p.image}
+              alt={p.name[lang]}
+              sizes="(max-width: 900px) 80vw, 460px"
+              loading="eager"
+            />
           </div>
           <div class="plinth pd-plinth" aria-hidden="true"></div>
         </div>
@@ -233,11 +233,25 @@ const description =
     background: radial-gradient(closest-side, rgb(255 226 160 / 75%), transparent);
   }
 
-  .pd-stage :global(svg),
-  .pd-stage :global(img) {
+  .pd-stage :global(svg) {
     position: relative;
     width: 88%;
     filter: drop-shadow(0 24px 30px rgb(60 40 10 / 25%));
+  }
+
+  /* Real photo: a framed square instead of a floating cut-out */
+  .pd-stage :global(.pv-photo) {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 28px;
+    box-shadow: 0 30px 60px -28px rgb(60 40 10 / 45%);
+  }
+
+  .pd-stage:has(.pv-photo)::before,
+  .pd-media:has(.pv-photo) .pd-plinth {
+    display: none;
   }
 
   .pd-plinth {

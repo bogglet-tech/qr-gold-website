@@ -223,6 +223,8 @@ const [starA, starB] = star(200, 200, 34);
 <style>
   .product-art {
     display: block;
+    /* Engravings (100 g, 10 TOLA, 1 KILO) must not be bidi-reordered on Arabic pages */
+    direction: ltr;
     width: 100%;
     height: auto;
     overflow: visible;

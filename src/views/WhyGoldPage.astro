@@ -2,6 +2,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import ProductArt from '@/components/ProductArt.astro';
+import ProductVisual from '@/components/ProductVisual.astro';
+import { getCategory } from '@/data/products';
 import SectionHead from '@/components/SectionHead.astro';
 import PointsGrid from '@/components/PointsGrid.astro';
 import Faq from '@/components/Faq.astro';
@@ -87,7 +89,7 @@ const t = {
             <li class="reveal">
               <a href={path(lang, g.href)}>
                 <div class="g-art">
-                  <ProductArt kind={g.art} label={g.label} shadow={false} />
+                  <ProductVisual kind={g.art} label={g.label} image={g.art === 'kilo' ? getCategory('1-kilo-bar')?.image : undefined} sizes="84px" widths={[168]} />
                 </div>
                 <div>
                   <h3>{g.t[lang]}</h3>
@@ -183,9 +185,17 @@ const t = {
   }
 
   .g-art {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
     padding: 6px;
     border-radius: 14px;
     background: linear-gradient(180deg, #f8efdf, #efe1c8);
+  }
+
+  .g-art :global(.pv-photo) {
+    position: absolute;
+    inset: 0;
   }
 
   .guide h3 {

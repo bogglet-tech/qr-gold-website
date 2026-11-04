@@ -9,12 +9,14 @@ interface Props {
   lang: Lang;
   /** Pre-selected product slug */
   product?: string;
-  /** compact = hero card (fewer fields); full = contact page */
-  variant?: 'compact' | 'full';
+  /** compact = card (fewer fields); full = contact page; strip = one horizontal row (home hero) */
+  variant?: 'compact' | 'full' | 'strip';
   title?: string;
   subtitle?: string;
   id?: string;
   class?: string;
+  /** Hide the WhatsApp "quick response" badge beside the title */
+  hideBadge?: boolean;
 }
 
 const {
@@ -25,6 +27,7 @@ const {
   subtitle = ui.form.subtitle[lang],
   id = 'enquiry',
   class: cls,
+  hideBadge = false,
 } = Astro.props;
 
 const accessKey = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
@@ -49,10 +52,10 @@ const messages = {
       <h2 class="enquiry-title">{title}</h2>
       <p class="enquiry-sub">{subtitle}</p>
     </div>
-    <span class="quick" aria-hidden="true">
+    {!hideBadge && <span class="quick" aria-hidden="true">
       <span class="quick-icon"><Icon name="whatsapp" size={20} /></span>
       <span class="quick-label">{f.quick[lang]}</span>
-    </span>
+    </span>}
   </div>
   <span class="rule" aria-hidden="true"></span>
 
@@ -71,12 +74,12 @@ const messages = {
     <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
     <div class="row">
-      <label class="field">
+      <label class="field f-name">
         <span class="visually-hidden">{f.name[lang]}</span>
         <Icon name="user" size={20} />
         <input class="input" type="text" name="name" placeholder={f.name[lang]} autocomplete="name" required />
       </label>
-      <label class="field">
+      <label class="field f-phone">
         <span class="visually-hidden">{f.phone[lang]}</span>
         <Icon name="phone" size={20} />
         <input
@@ -101,7 +104,7 @@ const messages = {
       )
     }
 
-    <label class="field">
+    <label class="field f-product">
       <span class="visually-hidden">{f.interest[lang]}</span>
       <Icon name="bars" size={20} />
       <select class="input" name="product" data-product-select>
@@ -128,12 +131,15 @@ const messages = {
       </select>
     </label>
 
-    <label class="field">
-      <span class="visually-hidden">{f.message[lang]}</span>
-      <Icon name="chat" size={20} />
-      <textarea class="input" name="message" rows={variant === 'full' ? 4 : 3} placeholder={f.messagePlaceholder[lang]}
-      ></textarea>
-    </label>
+    {
+      variant !== 'strip' && (
+        <label class="field">
+          <span class="visually-hidden">{f.message[lang]}</span>
+          <Icon name="chat" size={20} />
+          <textarea class="input" name="message" rows={variant === 'full' ? 4 : 3} placeholder={f.messagePlaceholder[lang]} />
+        </label>
+      )
+    }
 
     <p class="form-error" role="alert" hidden data-error></p>
 
@@ -332,7 +338,105 @@ const messages = {
     max-width: 36ch;
   }
 
+  /* ---------- Strip: one horizontal row ---------- */
+  .enquiry--strip {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.75fr) minmax(0, 3.4fr);
+    column-gap: clamp(20px, 3vw, 40px);
+    align-items: center;
+    padding: 20px 22px;
+    border-radius: 22px;
+  }
+
+  .enquiry--strip .enquiry-title {
+    font-size: clamp(1.35rem, 1.9vw, 1.6rem);
+    line-height: 1.15;
+  }
+
+  .enquiry--strip .enquiry-sub {
+    font-size: 0.85rem;
+  }
+
+  .enquiry--strip .rule {
+    display: none;
+  }
+
+  .enquiry--strip .enquiry-form {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'product name phone submit'
+      'error error error error'
+      'foot foot foot foot';
+    gap: 10px;
+    row-gap: 8px;
+  }
+
+  .enquiry--strip .row {
+    display: contents;
+  }
+
+  .enquiry--strip .f-product {
+    grid-area: product;
+  }
+
+  .enquiry--strip .f-name {
+    grid-area: name;
+  }
+
+  .enquiry--strip .f-phone {
+    grid-area: phone;
+  }
+
+  .enquiry--strip .form-error {
+    grid-area: error;
+  }
+
+  .enquiry--strip .submit {
+    grid-area: submit;
+    margin: 0;
+    width: auto;
+    padding-inline: 26px;
+  }
+
+  .enquiry--strip .form-foot {
+    grid-area: foot;
+    justify-content: flex-start;
+    gap: 6px 20px;
+    font-size: 0.8rem;
+  }
+
+  .enquiry--strip .success {
+    grid-column: 1 / -1;
+    padding-block: 8px;
+  }
+
+  @media (max-width: 1100px) {
+    .enquiry--strip {
+      grid-template-columns: 1fr;
+      row-gap: 16px;
+    }
+
+    .enquiry--strip .enquiry-form {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        'product product'
+        'name phone'
+        'error error'
+        'submit submit'
+        'foot foot';
+    }
+
+    .enquiry--strip .submit {
+      width: 100%;
+    }
+  }
+
   @media (max-width: 520px) {
+    .enquiry--strip .enquiry-form {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'product' 'name' 'phone' 'error' 'submit' 'foot';
+    }
+
     .row {
       grid-template-columns: 1fr;
     }

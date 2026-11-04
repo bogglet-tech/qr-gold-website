@@ -1,0 +1,329 @@
+---
+/**
+ * "Heart of Doha" section: headline running into a giant word, with three stacked photo cards.
+ * The centre card starts in black & white and warms into gold when it scrolls into view.
+ * If the client confirms a founding year, the giant word can become the year ("Serving Doha since ____").
+ *
+ * Photo sources. NOTE: the two CC BY-SA photos legally require visible attribution; the on-page
+ * credit line was removed at the client's request, so replace them with owned photos before launch:
+ *  - souq-waqif.jpg  Diego Delso, CC BY-SA 3.0, Wikimedia Commons
+ *  - doha-dhow.jpg   Alex Sergeev (asergeev.com), CC BY-SA 3.0, Wikimedia Commons
+ *  - workshop-bw.png / workshop-gold.png  supplied by the client (same frame, B&W and gold-graded)
+ * Replace with the client's own photography when available.
+ */
+import { Image } from 'astro:assets';
+import souq from '@/assets/legacy/souq-waqif.jpg';
+import dhow from '@/assets/legacy/doha-dhow.jpg';
+import workshopBw from '@/assets/legacy/workshop-bw.png';
+import workshopGold from '@/assets/legacy/workshop-gold.png';
+import type { Lang } from '@/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  eyebrow: { ar: 'قصتنا', en: 'Our story' },
+  h2: { ar: 'نقدم أجود ذهب العالم في قلب', en: 'Bringing the world’s finest gold to the heart of' },
+  big: { ar: 'الدوحة', en: 'DOHA' },
+  body: {
+    ar: 'يقع متجرنا بجوار سوق واقف، السوق التاريخي في الدوحة، حيث نقدم سبائك بامب السويسرية وذهب الاستثمار في مكان تبادل فيه أهل الدوحة تجارتهم لأجيال.',
+    en: 'Our shop sits beside Souq Waqif, Doha’s historic market, bringing PAMP Suisse bars and investment gold to a place where Doha has traded for generations.',
+  },
+  altSouq: { ar: 'ممر في سوق واقف بالدوحة', en: 'A lane in Souq Waqif, Doha' },
+  altGold: {
+    ar: 'صائغ يعمل على قطعة ذهبية فوق طاولة عليها سبائك وأدوات وبرادة ذهب',
+    en: 'A goldsmith at work on a bench with gold bars, tools and gold shavings',
+  },
+  altDhow: { ar: 'مركب شراعي تقليدي أمام أبراج الخليج الغربي في الدوحة', en: 'A traditional dhow in front of the West Bay skyline, Doha' },
+};
+
+---
+
+<section class="legacy" aria-labelledby="legacy-title">
+  <div class="container">
+    <header class="legacy-head">
+      <span class="legacy-eyebrow">{t.eyebrow[lang]}</span>
+      <h2 id="legacy-title">
+        <span class="legacy-line">{t.h2[lang]}</span>
+        <span class="visually-hidden"> {t.big[lang]}</span>
+      </h2>
+    </header>
+
+    <div class="legacy-stage">
+      <p class="big-word" aria-hidden="true">{t.big[lang]}</p>
+
+      <div class="cards">
+        <figure class="side side--left">
+          <Image src={souq} alt={t.altSouq[lang]} widths={[400, 640, 900]} sizes="(max-width: 760px) 40vw, 480px" loading="lazy" />
+        </figure>
+
+        <figure class="center" data-gold-reveal>
+          <div class="center-inner">
+            <Image src={workshopBw} alt={t.altGold[lang]} widths={[480, 800, 1200]} sizes="(max-width: 760px) 80vw, 600px" loading="lazy" />
+            <Image
+              class="gold-layer"
+              src={workshopGold}
+              alt=""
+              aria-hidden="true"
+              widths={[480, 800, 1200]}
+              sizes="(max-width: 760px) 80vw, 600px"
+              loading="lazy"
+            />
+            <span class="vignette" aria-hidden="true"></span>
+          </div>
+        </figure>
+
+        <figure class="side side--right">
+          <Image src={dhow} alt={t.altDhow[lang]} widths={[400, 640, 900]} sizes="(max-width: 760px) 40vw, 480px" loading="lazy" />
+        </figure>
+      </div>
+
+      <p class="legacy-body">{t.body[lang]}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .legacy {
+    padding-block: clamp(72px, 10vw, 130px) clamp(44px, 5vw, 64px);
+    background: linear-gradient(180deg, var(--bg), #fffdf8 40%, var(--bg));
+    overflow: hidden;
+  }
+
+  .legacy-head {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+
+  .legacy-eyebrow {
+    font-size: 0.82rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  :lang(ar) .legacy-eyebrow {
+    font-size: 0.98rem;
+    letter-spacing: 0;
+  }
+
+  .legacy-line {
+    display: block;
+    max-width: 23ch;
+    font-size: clamp(2.3rem, 4.6vw, 4.2rem);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+  }
+
+  :lang(ar) .legacy-line {
+    max-width: 22ch;
+    font-size: clamp(2rem, 3.8vw, 3.3rem);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Stage ---------- */
+  .legacy-stage {
+    position: relative;
+    margin-top: clamp(16px, 3vw, 36px);
+  }
+
+  .big-word {
+    position: relative;
+    z-index: 0;
+    margin: 0;
+    text-align: center;
+    font-family: Jost, 'Segoe UI', sans-serif;
+    font-weight: 600;
+    font-size: clamp(5.5rem, 17vw, 15rem);
+    line-height: 0.82;
+    letter-spacing: 0.02em;
+    background: linear-gradient(180deg, #c9c0b2 0%, #ddd5c8 45%, rgb(240 234 224 / 0%) 92%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    user-select: none;
+  }
+
+  :lang(ar) .big-word {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+
+  .cards {
+    position: relative;
+    z-index: 1;
+    height: clamp(300px, 34vw, 470px);
+    margin-top: clamp(-78px, -5vw, -28px);
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figure :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Side cards: physical left/right so the outward fade always points outward */
+  .side {
+    position: absolute;
+    top: 7%;
+    height: 80%;
+    width: 38%;
+    overflow: hidden;
+    border-radius: 28px;
+    filter: grayscale(1) contrast(0.92) brightness(1.08);
+    opacity: 0.9;
+  }
+
+  .side--left {
+    left: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%), linear-gradient(0deg, transparent 0%, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 45%), linear-gradient(0deg, transparent 0%, #000 22%);
+    mask-composite: intersect;
+  }
+
+  .side--right {
+    right: 0;
+    -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 45%), linear-gradient(0deg, transparent 0%, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(270deg, transparent 0%, #000 45%), linear-gradient(0deg, transparent 0%, #000 22%);
+    mask-composite: intersect;
+  }
+
+  .side--right :global(img) {
+    object-position: 55% 60%;
+  }
+
+  /* Centre card */
+  .center {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 2;
+    width: 47%;
+    height: 100%;
+    transform: translateX(-50%);
+    overflow: hidden;
+    border-radius: 30px;
+    box-shadow: 0 40px 80px -30px rgb(20 14 6 / 60%);
+  }
+
+  .center-inner {
+    position: absolute;
+    inset: 0;
+    background: #1a1714;
+  }
+
+  .center-inner :global(img) {
+    position: absolute;
+    inset: 0;
+    /* centre crop also keeps the generator's corner mark out of frame */
+    object-position: 46% 50%;
+    transform: scale(1.04);
+    transition: transform 2.4s var(--ease);
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(85% 75% at 50% 45%, transparent 55%, rgb(20 14 6 / 45%) 100%);
+    pointer-events: none;
+  }
+
+  /* Colour version sits exactly on top of the B&W one */
+  .center-inner :global(.gold-layer) {
+    transition:
+      opacity 0.9s var(--ease),
+      transform 1.4s var(--ease);
+  }
+
+  /* Mouse/trackpad: black & white at rest, colour while hovered */
+  @media (hover: hover) and (pointer: fine) {
+    .center {
+      cursor: default;
+    }
+
+    .center:not(:hover) .center-inner :global(.gold-layer) {
+      opacity: 0;
+    }
+
+    .center:hover .center-inner :global(img) {
+      transform: scale(1);
+    }
+  }
+
+  /* Touch screens have no hover: reveal once on scroll instead (JS), unless motion is reduced */
+  @media (hover: none), (pointer: coarse) {
+    @media (prefers-reduced-motion: no-preference) {
+      :global(.js) .center:not(.is-gold) .center-inner :global(.gold-layer) {
+        opacity: 0;
+      }
+
+      .center.is-gold .center-inner :global(img) {
+        transform: scale(1);
+      }
+    }
+  }
+
+  .legacy-body {
+    max-width: 58ch;
+    margin: clamp(36px, 5vw, 56px) auto 0;
+    text-align: center;
+    font-size: 1.08rem;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 760px) {
+    .cards {
+      height: clamp(260px, 70vw, 340px);
+      margin-top: -28px;
+    }
+
+    .center {
+      width: 76%;
+    }
+
+    .side {
+      width: 34%;
+      top: 12%;
+      height: 72%;
+    }
+  }
+</style>
+
+<script>
+  // Touch screens can't hover, so warm the centre card into colour once it scrolls into view.
+  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const cards = document.querySelectorAll<HTMLElement>('[data-gold-reveal]');
+  if (touch) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              window.setTimeout(() => e.target.classList.add('is-gold'), 350);
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { threshold: 0.6 },
+      );
+      cards.forEach((c) => io.observe(c));
+    } else {
+      cards.forEach((c) => c.classList.add('is-gold'));
+    }
+  }
+</script>

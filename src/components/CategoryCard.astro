@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import ProductArt from './ProductArt.astro';
+import ProductVisual from './ProductVisual.astro';
 import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
 import { categoryHref, type Category } from '@/data/products';
@@ -16,7 +16,7 @@ const href = path(lang, categoryHref(c.slug));
 
 <article class:list={['ccard reveal', { 'ccard--featured': featured }]}>
   <a class="ccard-media" href={href} tabindex="-1" aria-hidden="true">
-    <ProductArt kind={c.art} label={c.artLabel} title={c.name[lang]} />
+    <ProductVisual kind={c.art} label={c.artLabel} image={c.image} alt={c.name[lang]} sizes="(max-width: 760px) 90vw, 400px" />
     {c.optional && <span class="tag">{ui.product.optional[lang]}</span>}
   </a>
   <div class="ccard-body">
@@ -75,7 +75,15 @@ const href = path(lang, categoryHref(c.slug));
     transition: transform 0.5s var(--ease);
   }
 
-  .ccard:hover .ccard-media :global(svg) {
+  /* Real photos fill the frame edge to edge */
+  .ccard-media :global(.pv-photo) {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.8s var(--ease);
+  }
+
+  .ccard:hover .ccard-media :global(svg),
+  .ccard:hover .ccard-media :global(.pv-photo) {
     transform: scale(1.05);
   }
 

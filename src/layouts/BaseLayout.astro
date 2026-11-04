@@ -29,10 +29,21 @@ interface Props {
   jsonLd?: Record<string, unknown>[];
   ogImage?: string;
   noindex?: boolean;
+  /** Transparent light-on-dark header (page opens on a dark hero) */
+  headerOverlay?: boolean;
 }
 
-const { lang, route, title, description, hasForm = false, jsonLd = [], ogImage = '/og-image.png', noindex = false } =
-  Astro.props;
+const {
+  lang,
+  route,
+  title,
+  description,
+  hasForm = false,
+  jsonLd = [],
+  ogImage = '/og-image.png',
+  noindex = false,
+  headerOverlay = false,
+} = Astro.props;
 
 const siteUrl = Astro.site ?? new URL('https://www.qrgold.qa');
 const abs = (p: string) => new URL(p, siteUrl).href;
@@ -126,7 +137,7 @@ const ld = [business, ...jsonLd];
   </head>
   <body>
     <a class="skip-link" href="#main">{lang === 'ar' ? 'تخطَّ إلى المحتوى' : 'Skip to content'}</a>
-    <Header lang={lang} route={route} enquiryHref={enquiryHref} />
+    <Header lang={lang} route={route} enquiryHref={enquiryHref} overlay={headerOverlay} />
     <main id="main">
       <slot />
     </main>

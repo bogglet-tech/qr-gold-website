@@ -1,12 +1,18 @@
 import type { L } from '@/i18n';
 import type { ImageMetadata } from 'astro';
+import ttKiloBars from '@/assets/products/tt-kilo-bars.png';
+import ttBars from '@/assets/products/tt-bars.jpg';
+import goldCoin from '@/assets/products/gold-coin.jpg';
+import goldCraft from '@/assets/products/gold-craft.jpg';
 
 /**
  * Product catalogue.
  *
- * Images: until the client supplies product photography, every product is drawn with a
- * vector illustration (see components/ProductArt.astro). To use a real photo, drop the file
- * in src/assets/products/ and set `image` on the product, e.g.:
+ * Images: products/categories with an `image` show that photo; the rest fall back to a vector
+ * illustration (components/ProductArt.astro). PAMP still needs real photos from the client.
+ * Sources: tt-kilo-bars.png (client-supplied); tt-bars.jpg & gold-craft.jpg are crops of the
+ * client's workshop image; gold-coin.jpg is a US Mint photo of the American Gold Buffalo
+ * (US government work, public domain). To add a photo, drop it in src/assets/products/ and set `image`:
  *   import pamp100 from '@/assets/products/pamp-100g.jpg';
  *   { ..., image: pamp100 }
  * Astro then optimises it (AVIF/WebP, responsive sizes) automatically.
@@ -29,6 +35,8 @@ export interface Category {
   highlights: L[];
   /** Shown with a "subject to availability" note */
   optional?: boolean;
+  /** Real photo; when set it replaces the vector illustration */
+  image?: ImageMetadata;
 }
 
 export interface Product {
@@ -76,6 +84,7 @@ export const categories: Category[] = [
     },
     art: 'tt',
     artLabel: '10 TOLA',
+    image: ttBars,
     highlights: [
       { ar: 'الأكثر تداولاً في الخليج', en: 'Gulf market favourite' },
       { ar: '116.64 غرام', en: '116.64 g' },
@@ -92,6 +101,7 @@ export const categories: Category[] = [
     },
     art: 'kilo',
     artLabel: '1 KILO',
+    image: ttKiloBars,
     highlights: [
       { ar: '1000 غرام', en: '1000 g' },
       { ar: 'رقم تسلسلي', en: 'Serial numbered' },
@@ -109,6 +119,7 @@ export const categories: Category[] = [
     art: 'coin',
     artLabel: '1 OZ',
     optional: true,
+    image: goldCoin,
     highlights: [
       { ar: 'دور سك عالمية', en: 'World mints' },
       { ar: 'مثالية للهدايا', en: 'Ideal for gifting' },
@@ -124,6 +135,7 @@ export const categories: Category[] = [
       en: 'Pure 24-karat gold ornaments that combine beautiful design with the lasting value of fine gold.',
     },
     art: 'ornament',
+    image: goldCraft,
     highlights: [
       { ar: 'ذهب خالص عيار 24', en: 'Pure 24K gold' },
       { ar: 'تصاميم أنيقة', en: 'Elegant designs' },
@@ -205,6 +217,7 @@ export const products: Product[] = [
   {
     slug: 'tt-bar',
     category: 'tt-bar',
+    image: ttBars,
     name: { ar: 'سبيكة التولة (10 تولات)', en: 'TT Bar — Ten Tola' },
     weight: { ar: '10 تولات (116.64 غرام)', en: '10 tola (116.64 g)' },
     artLabel: '10 TOLA',
@@ -229,6 +242,7 @@ export const products: Product[] = [
   {
     slug: '1-kilo-bar',
     category: '1-kilo-bar',
+    image: ttKiloBars,
     name: { ar: 'سبيكة ذهب 1 كيلو', en: '1 Kilo Gold Bar' },
     weight: { ar: '1 كيلوغرام (1000 غرام)', en: '1 kg (1000 g)' },
     artLabel: '1 KILO',
@@ -253,6 +267,7 @@ export const products: Product[] = [
   {
     slug: 'gold-coins',
     category: 'gold-coins',
+    image: goldCoin,
     name: { ar: 'عملات ذهبية استثمارية', en: 'Gold Bullion Coins' },
     weight: { ar: 'أوزان متعددة', en: 'Various weights' },
     artLabel: '1 OZ',
@@ -276,6 +291,7 @@ export const products: Product[] = [
   {
     slug: '24k-ornaments',
     category: '24k-ornaments',
+    image: goldCraft,
     name: { ar: 'مشغولات ذهب عيار 24', en: '24K Gold Ornaments' },
     weight: { ar: 'أوزان متعددة', en: 'Various weights' },
     artLabel: '24K',

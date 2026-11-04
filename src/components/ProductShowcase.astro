@@ -1,0 +1,484 @@
+---
+/**
+ * "Choose your gold": modern product listing.
+ * Cards jump in (staggered, spring overshoot) when scrolled into view; on hover the product hops
+ * and its ground shadow shrinks. Reduced-motion users get a static list.
+ */
+import Icon from './Icon.astro';
+import ProductVisual from './ProductVisual.astro';
+import { path, type Lang } from '@/i18n';
+import { categories, categoryHref, productsIn } from '@/data/products';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const t = {
+  title: { ar: 'اختر ذهبك', en: 'Choose your gold' },
+  sub: {
+    ar: 'خمس طرق لامتلاك ذهب خالص، من سبيكة صغيرة إلى سبيكة الكيلو.',
+    en: 'Five ways to own fine gold, from a small bar to a full kilo.',
+  },
+  all: { ar: 'جميع المنتجات', en: 'View all products' },
+  weights: { ar: 'أوزان', en: 'weights' },
+};
+
+/** Short weight/spec line per category, in the visitor's language. */
+const spec: Record<string, { ar: string; en: string }> = {
+  pamp: { ar: '2.5 غ – 100 غ', en: '2.5 g – 100 g' },
+  'tt-bar': { ar: '116.64 غ · 10 تولات', en: '116.64 g · 10 tola' },
+  '1-kilo-bar': { ar: '1,000 غ', en: '1,000 g' },
+  'gold-coins': { ar: 'أوزان متعددة', en: 'Various weights' },
+  '24k-ornaments': { ar: 'ذهب عيار 24', en: '24 karat gold' },
+};
+
+const cards = categories.map((c) => {
+  const count = productsIn(c.slug).length;
+  return {
+    c,
+    href: path(lang, categoryHref(c.slug)),
+    spec: spec[c.slug]?.[lang] ?? '',
+    tag: count > 1 ? `${count} ${t.weights[lang]}` : '',
+  };
+});
+---
+
+<section class="pl" aria-labelledby="pl-title">
+  <div class="container">
+    <header class="pl-head">
+      <div>
+        <h2 id="pl-title">{t.title[lang]}</h2>
+        <p>{t.sub[lang]}</p>
+      </div>
+      <a class="pl-all" href={path(lang, '/products/')}>
+        {t.all[lang]}
+        <Icon name="arrow" size={18} flip />
+      </a>
+    </header>
+
+    <ul class="pl-list" data-pl>
+      {
+        cards.map(({ c, href, spec, tag }, i) => (
+          <li class:list={['pl-item', { 'pl-item--pamp': c.slug === 'pamp' }]} style={`--i:${i}`}>
+            <a class="pl-card" href={href}>
+              {tag && <span class="pl-tag">{tag}</span>}
+              <span class="pl-stage" aria-hidden="true">
+                <span class="pl-glow" />
+                <span class:list={['pl-obj', { 'pl-obj--photo': !!c.image, 'pl-obj--coin': c.slug === 'gold-coins' }]}>
+                  <ProductVisual kind={c.art} label={c.artLabel} image={c.image} sizes="220px" widths={[240, 440]} />
+                </span>
+                <span class="pl-shadow" />
+              </span>
+              <span class="pl-info">
+                <span class="pl-text">
+                  <span class="pl-name">{c.short[lang]}</span>
+                  <span class="pl-spec">{spec}</span>
+                </span>
+                <span class="pl-go" aria-hidden="true">
+                  <Icon name="arrow" size={18} flip />
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pl {
+    padding-block: clamp(72px, 10vw, 128px);
+  }
+
+  .pl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-block-end: clamp(32px, 4vw, 52px);
+  }
+
+  .pl-head h2 {
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  :lang(ar) .pl-head h2 {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .pl-head p {
+    margin-top: 12px;
+    max-width: 44ch;
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+
+  .pl-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 12px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--gold-400);
+    color: var(--ink);
+    font-weight: 500;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+
+  .pl-all:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fbf3e2;
+  }
+
+  /* ---------- List ---------- */
+  .pl-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .pl-card {
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 14px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #fffdf8 0%, #f4ead8 100%);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    transition:
+      transform 0.5s var(--spring),
+      box-shadow 0.5s var(--ease),
+      border-color 0.3s;
+  }
+
+  .pl-item--pamp .pl-card {
+    background:
+      radial-gradient(90% 60% at 50% 30%, rgb(70 105 200 / 45%), transparent 70%),
+      linear-gradient(180deg, #16296a 0%, #0b173d 100%);
+    border-color: #26386f;
+    color: #f6ecd6;
+  }
+
+  .pl-tag {
+    position: absolute;
+    top: 16px;
+    inset-inline-start: 16px;
+    z-index: 2;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--gold-800);
+    background: rgb(255 255 255 / 85%);
+  }
+
+  .pl-item--pamp .pl-tag {
+    color: #0b173d;
+    background: linear-gradient(135deg, #e9c87a, #f6dd98);
+  }
+
+  /* Stage: glow + floating object + ground shadow */
+  .pl-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1.05;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .pl-glow {
+    position: absolute;
+    inset: 12% 10% 22%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 160 / 75%), transparent);
+  }
+
+  .pl-item--pamp .pl-glow {
+    background: radial-gradient(closest-side, rgb(236 196 110 / 40%), transparent);
+  }
+
+  .pl-obj {
+    position: relative;
+    z-index: 1;
+    width: 62%;
+    margin-bottom: 10%;
+  }
+
+  /* The PAMP illustration has built-in padding, so give it more room */
+  .pl-item--pamp .pl-obj {
+    width: 100%;
+    margin-bottom: 4%;
+  }
+
+  .pl-obj :global(svg) {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 10px 12px rgb(40 25 5 / 30%));
+  }
+
+  .pl-obj--photo {
+    width: 72%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 22px;
+    box-shadow:
+      0 0 0 4px rgb(255 255 255 / 85%),
+      0 16px 24px -12px rgb(60 40 10 / 45%);
+  }
+
+  /* Coin photo is shot on white: show it as a round cut-out, like a real coin */
+  .pl-obj--coin {
+    width: 66%;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 3px rgb(184 135 58 / 25%),
+      0 16px 24px -12px rgb(60 40 10 / 50%);
+  }
+
+  .pl-obj--photo :global(.pv-photo) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pl-shadow {
+    position: absolute;
+    bottom: 9%;
+    width: 52%;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(60 40 10 / 35%), transparent);
+  }
+
+  .pl-item--pamp .pl-shadow {
+    background: radial-gradient(closest-side, rgb(0 0 0 / 55%), transparent);
+  }
+
+  /* Info row */
+  .pl-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 6px 4px;
+    margin-top: auto;
+  }
+
+  .pl-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .pl-name {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  :lang(ar) .pl-name {
+    font-size: 1.2rem;
+  }
+
+  .pl-spec {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .pl-item--pamp .pl-spec {
+    color: #b8bfd6;
+  }
+
+  .pl-go {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--gold-grad);
+    box-shadow: 0 8px 16px -8px rgb(140 95 25 / 70%);
+    transition: transform 0.5s var(--spring);
+  }
+
+  /* ---------- Hover: lift, hop, shadow squash ---------- */
+  .pl-card:hover,
+  .pl-card:focus-visible {
+    transform: translateY(-10px);
+    border-color: var(--gold-300);
+    box-shadow: 0 30px 50px -28px rgb(60 40 10 / 45%);
+  }
+
+  .pl-item--pamp .pl-card:hover {
+    box-shadow: 0 30px 50px -24px rgb(8 18 50 / 70%);
+  }
+
+  .pl-card:hover .pl-go {
+    transform: translateX(4px) scale(1.08);
+  }
+
+  [dir='rtl'] .pl-card:hover .pl-go {
+    transform: translateX(-4px) scale(1.08);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pl-card:hover .pl-obj,
+    .pl-card:focus-visible .pl-obj {
+      animation: hop 0.9s var(--ease) both;
+    }
+
+    .pl-card:hover .pl-shadow,
+    .pl-card:focus-visible .pl-shadow {
+      animation: squash 0.9s var(--ease) both;
+    }
+
+    /* Entrance: staggered spring jump when the list scrolls into view */
+    :global(.js) .pl-list:not(.is-in) .pl-item {
+      opacity: 0;
+    }
+
+    .pl-list.is-in .pl-item {
+      animation: jump-in 0.9s var(--spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+
+    .pl-list.is-in .pl-obj {
+      animation: drop-in 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: calc(var(--i) * 90ms + 250ms);
+    }
+  }
+
+  @keyframes jump-in {
+    0% {
+      opacity: 0;
+      transform: translateY(70px) scale(0.92);
+    }
+    55% {
+      opacity: 1;
+      transform: translateY(-14px) scale(1.02);
+    }
+    78% {
+      transform: translateY(4px) scale(0.995);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes drop-in {
+    0% {
+      transform: translateY(-40px) rotate(-6deg);
+    }
+    60% {
+      transform: translateY(6px) rotate(1deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hop {
+    0% {
+      transform: none;
+    }
+    30% {
+      transform: translateY(-22px) rotate(-3deg);
+    }
+    55% {
+      transform: translateY(0) scale(1.04, 0.96);
+    }
+    72% {
+      transform: translateY(-8px) rotate(1deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes squash {
+    0%,
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    30% {
+      transform: scaleX(0.6);
+      opacity: 0.5;
+    }
+    55% {
+      transform: scaleX(1.1);
+      opacity: 1;
+    }
+    72% {
+      transform: scaleX(0.85);
+      opacity: 0.8;
+    }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1100px) {
+    .pl-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 760px) {
+    .pl-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .pl-list {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 14px var(--gutter) 24px;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .pl-item {
+      flex: 0 0 68%;
+      scroll-snap-align: start;
+    }
+  }
+</style>
+
+<script>
+  const list = document.querySelector<HTMLElement>('[data-pl]');
+  if (list) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            list.classList.add('is-in');
+            io.disconnect();
+          }
+        },
+        { threshold: 0.25 },
+      );
+      io.observe(list);
+    } else {
+      list.classList.add('is-in');
+    }
+  }
+</script>

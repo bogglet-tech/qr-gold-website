@@ -13,7 +13,7 @@ const { lang } = Astro.props;
 <div class="faq">
   {
     faqs.map((f, i) => (
-      <details class="faq-item reveal" open={i === 0}>
+      <details class="faq-item" open={i === 0}>
         <summary>
           <h3>{f.q[lang]}</h3>
           <span class="toggle" aria-hidden="true">
