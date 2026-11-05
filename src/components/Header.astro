@@ -100,8 +100,14 @@ const isActive = (href: string) =>
       </button>
     </div>
   </div>
+</header>
 
-  <div class="drawer" id="mobile-nav" data-drawer hidden>
+<!--
+  The drawer must live OUTSIDE <header>: the scrolled header uses backdrop-filter, which makes it the
+  containing block for position:fixed children. Inside it, the drawer shrank to the header's 68px
+  height on real phones while page scroll was locked, so the site looked frozen.
+-->
+<div class="drawer" id="mobile-nav" data-drawer hidden>
     <div class="drawer-backdrop" data-menu-close></div>
     <div class="drawer-panel" role="dialog" aria-modal="true" aria-label={ui.nav.menu[lang]}>
       <div class="drawer-top">
@@ -141,7 +147,6 @@ const isActive = (href: string) =>
       </div>
     </div>
   </div>
-</header>
 
 <style>
   .site-header {

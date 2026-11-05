@@ -218,9 +218,23 @@ const t = {
     row-gap: 32px;
   }
 
-  .offer-grid :global(.points--plain .point) {
+  /* Two columns: one divider between them, with breathing room on both sides of it */
+  /* Doubled .point class out-ranks PointsGrid's own `.point + .point` divider rule */
+  .offer-grid :global(.points.points--plain .point.point:nth-child(odd)) {
     border-inline-start: 0;
-    padding-inline: 0;
+    padding-inline: 0 clamp(16px, 2.5vw, 32px);
+  }
+
+  .offer-grid :global(.points.points--plain .point:nth-child(even)) {
+    border-inline-start: 1px solid var(--line-2);
+    padding-inline: clamp(20px, 3vw, 36px) 0;
+  }
+
+  @media (max-width: 480px) {
+    .offer-grid :global(.points.points--plain .point:nth-child(even)) {
+      border-inline-start: 0;
+      padding-inline: 0;
+    }
   }
 
   .ticks {
