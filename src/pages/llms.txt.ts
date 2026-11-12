@@ -5,7 +5,7 @@ import { faqs } from '@/data/content';
 
 /**
  * llms.txt — a plain-language summary of the business for AI assistants and answer engines
- * (GEO / AI answer optimisation, quotation §9). Generated from the same data as the site.
+ * (GEO / AI answer optimisation, quotation §9). Generated from the same data as the site
  */
 export const GET: APIRoute = ({ site }) => {
   const u = (p: string) => new URL(p, site).href;
