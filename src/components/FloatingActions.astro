@@ -40,14 +40,16 @@ const waText = ui.form.waGreeting[lang];
     z-index: 40;
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    gap: 0;
+    min-width: 60px;
     height: 60px;
     padding-inline: 15px;
     border-radius: 999px;
     color: #fff;
     background: var(--wa);
     box-shadow: 0 14px 30px -10px rgb(20 120 60 / 65%);
-    transition: transform 0.3s var(--ease), padding 0.3s var(--ease);
+    transition: transform 0.3s var(--ease), padding 0.3s var(--ease), gap 0.3s var(--ease);
   }
 
   .wa-float::before {
@@ -60,6 +62,10 @@ const waText = ui.form.waGreeting[lang];
     pointer-events: none;
   }
 
+  .wa-float :global(.icon) {
+    flex: none;
+  }
+
   .wa-float-label {
     max-width: 0;
     overflow: hidden;
@@ -68,9 +74,15 @@ const waText = ui.form.waGreeting[lang];
     transition: max-width 0.4s var(--ease);
   }
 
+  /* Gap only opens with the label, so the collapsed button stays a true circle */
+  .wa-float:hover,
+  .wa-float:focus-visible {
+    gap: 10px;
+    padding-inline-end: 22px;
+  }
+
   .wa-float:hover {
     transform: translateY(-2px);
-    padding-inline-end: 22px;
   }
 
   .wa-float:hover .wa-float-label,

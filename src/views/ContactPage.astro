@@ -81,29 +81,68 @@ const cards: { icon: IconName; label: string; value: string; href?: string; ltr?
       <div class="ch-side">
         <EnquiryForm lang={lang} variant="full" title={t.formTitle[lang]} />
 
-        <div class="speak glass">
-          <span class="icon-badge"><Icon name="headset" size={26} /></span>
-          <div>
-            <h2>{t.speak[lang]}</h2>
-            <p>{t.speakBody[lang]}</p>
-            <div class="speak-actions">
-              <a class="btn btn--gold btn--sm" href={telLink(site.phones[0])}>
-                <Icon name="phone" size={16} />
-                {ui.cta.callNow[lang]}
-              </a>
-              <a class="btn btn--outline btn--sm" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
-                <Icon name="whatsapp" size={18} />
-                {ui.cta.chatWhatsapp[lang]}
-              </a>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </section>
 
   <VisitUs lang={lang} />
+
+  <!-- Floating "speak to our team" launcher (desktop/tablet; phones already have the call/WhatsApp bar) -->
+  <div class="speak" data-speak>
+    <div class="speak-panel" id="speak-panel" role="dialog" aria-labelledby="speak-title" hidden>
+      <button type="button" class="speak-close" data-speak-close aria-label={ui.nav.close[lang]}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
+      <h2 id="speak-title">{t.speak[lang]}</h2>
+      <p>{t.speakBody[lang]}</p>
+      <div class="speak-actions">
+        <a class="btn btn--gold btn--sm" href={telLink(site.phones[0])}>
+          <Icon name="phone" size={16} />
+          {ui.cta.callNow[lang]}
+        </a>
+        <a class="btn btn--outline btn--sm" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
+          <Icon name="whatsapp" size={18} />
+          {ui.cta.whatsapp[lang]}
+        </a>
+      </div>
+    </div>
+    <button type="button" class="speak-pill" data-speak-toggle aria-expanded="false" aria-controls="speak-panel">
+      <span class="speak-icon"><Icon name="headset" size={20} /></span>
+      <span>{t.speak[lang]}</span>
+    </button>
+  </div>
 </BaseLayout>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-speak]')) {
+    const toggle = root.querySelector<HTMLButtonElement>('[data-speak-toggle]')!;
+    const panel = root.querySelector<HTMLElement>('.speak-panel')!;
+    const close = root.querySelector<HTMLButtonElement>('[data-speak-close]')!;
+
+    const set = (open: boolean) => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      root.classList.toggle('is-open', open);
+    };
+
+    toggle.addEventListener('click', () => set(panel.hidden));
+    close.addEventListener('click', () => {
+      set(false);
+      toggle.focus();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        set(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !root.contains(e.target as Node)) set(false);
+    });
+  }
+</script>
 
 <style>
   .contact-hero {
@@ -209,28 +248,138 @@ const cards: { icon: IconName; label: string; value: string; href?: string; ltr?
     gap: 18px;
   }
 
+  /* ---------- Floating "speak to our team" ---------- */
   .speak {
-    display: flex;
-    gap: 16px;
-    padding: 22px;
-    border-radius: var(--radius-lg);
+    position: fixed;
+    z-index: 40;
+    bottom: 24px;
+    inset-inline-start: 24px;
+    display: grid;
+    justify-items: start;
+    gap: 12px;
   }
 
-  .speak h2 {
-    font-size: 1.5rem;
+  .speak-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 22px 0 8px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink);
+    background: rgb(255 253 248 / 92%);
+    border: 1px solid var(--gold-200);
+    box-shadow: 0 16px 34px -14px rgb(90 60 15 / 45%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition:
+      transform 0.3s var(--ease),
+      box-shadow 0.3s var(--ease);
   }
 
-  .speak p {
-    margin-top: 4px;
-    font-size: 0.92rem;
+  :lang(ar) .speak-pill {
+    padding: 0 8px 0 22px;
+  }
+
+  .speak-pill:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 40px -14px rgb(90 60 15 / 55%);
+  }
+
+  .speak-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: #1d1404;
+    background: linear-gradient(135deg, #f1d58e, #c99a45);
+  }
+
+  .speak.is-open .speak-pill {
+    border-color: var(--gold-400);
+  }
+
+  .speak-panel {
+    position: relative;
+    width: min(340px, calc(100vw - 48px));
+    padding: 20px 22px 22px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--gold-200);
+    box-shadow: 0 30px 60px -24px rgb(90 60 15 / 45%);
+    transform-origin: bottom left;
+  }
+
+  :lang(ar) .speak-panel {
+    transform-origin: bottom right;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .speak-panel:not([hidden]) {
+      animation: speak-in 0.3s var(--ease);
+    }
+  }
+
+  @keyframes speak-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+  }
+
+  .speak-panel h2 {
+    font-size: 1.35rem;
+    padding-inline-end: 28px;
+  }
+
+  .speak-panel p {
+    margin-top: 6px;
+    font-size: 0.9rem;
     color: var(--muted);
+  }
+
+  .speak-close {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .speak-close:hover {
+    color: var(--ink);
+    background: var(--bg-2);
   }
 
   .speak-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 16px;
+  }
+
+  .speak-pill:focus-visible,
+  .speak-close:focus-visible {
+    outline: 2px solid var(--gold-500);
+    outline-offset: 3px;
+  }
+
+  /* Phones: the bottom action bar already offers Call and WhatsApp */
+  @media (max-width: 760px) {
+    .speak {
+      display: none;
+    }
   }
 
   @media (max-width: 960px) {

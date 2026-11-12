@@ -28,6 +28,9 @@ export const site = {
     schema: ['Mo-Su 10:00-22:00'],
   },
 
+  /** Shop coordinates, decoded from the plus code 7GPQ+85X Doha. */
+  geo: { lat: 25.28586, lng: 51.53798 },
+
   maps: {
     embed: 'https://www.google.com/maps?q=QR%20GOLD%20for%20Bullion%2C%207GPQ%2B85X%20Doha&output=embed',
     directions: 'https://www.google.com/maps/search/?api=1&query=QR%20GOLD%20for%20Bullion%2C%207GPQ%2B85X%20Doha',

@@ -299,10 +299,16 @@ const reviews = testimonials;
     /* Narrow screens: enlarge the map so it still reads behind the content */
     .map {
       inset: 0;
-      -webkit-mask-size: 260% auto, 100% 100%;
-      mask-size: 260% auto, 100% 100%;
-      -webkit-mask-position: 55% 30%, center;
-      mask-position: 55% 30%, center;
+      /* The enlarged map's top edge is solid land (Arctic) and read as a grey box under the divider.
+         Swap the side-only fade for an oval one so the map also fades out at the top and bottom. */
+      -webkit-mask:
+        var(--map) 55% 30% / 260% auto no-repeat,
+        radial-gradient(60% 42% at 50% 50%, #000 35%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask:
+        var(--map) 55% 30% / 260% auto no-repeat,
+        radial-gradient(60% 42% at 50% 50%, #000 35%, transparent 100%);
+      mask-composite: intersect;
     }
 
     .tw-grid {

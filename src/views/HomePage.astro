@@ -8,6 +8,7 @@ import Icon from '@/components/Icon.astro';
 import LegacySection from '@/components/LegacySection.astro';
 import TestimonialsWall from '@/components/TestimonialsWall.astro';
 import ProductShowcase from '@/components/ProductShowcase.astro';
+import ThemedMap from '@/components/ThemedMap.astro';
 import markGoldUrl from '@/assets/brand/mark-gold.svg?url';
 import type { IconName } from '@/components/icons';
 import { path, type Lang } from '@/i18n';
@@ -55,8 +56,19 @@ const t = {
     en: 'Larger weights at a lower cost per gram.',
   },
   discover: { ar: 'اكتشف', en: 'Discover' },
+  pampKicker: { ar: 'سويسري · معتمد LBMA', en: 'Swiss · LBMA accredited' },
+  bigKicker: { ar: 'للمستثمر الجاد', en: 'For serious investors' },
+  pampChips: ['2.5 g', '10 g', '20 g', '1 oz', '50 g', '100 g'],
+  bigChips: ['TT · 116.64 g', '1 kg'],
+  visitKicker: { ar: 'متجرنا في الدوحة', en: 'Our Doha shop' },
+  metro: { ar: 'مترو سوق واقف', en: 'Souq Waqif Metro' },
+  metroNote: { ar: 'على بعد دقائق سيراً', en: 'A few minutes’ walk' },
+  openNow: { ar: 'مفتوح الآن', en: 'Open now' },
+  closedNow: { ar: 'مغلق الآن', en: 'Closed now' },
   weightsTitle: { ar: 'جميع أوزان بامب', en: 'Every PAMP weight' },
   viewAll: { ar: 'عرض المجموعة', en: 'View the collection' },
+  prev: { ar: 'الأوزان السابقة', en: 'Previous weights' },
+  next: { ar: 'الأوزان التالية', en: 'Next weights' },
   ask: { ar: 'اطلب السعر', en: 'Ask for price' },
   statementTop: { ar: 'كل سبيكة وعملة نبيعها بنقاء', en: 'Every bar and coin we sell is' },
   statementBottom: {
@@ -149,56 +161,104 @@ const motes = [
   <!-- ============ FEATURE BANNERS ============ -->
   <section class="banners" aria-label={ui.nav.products[lang]}>
     <div class="container banner-grid">
-      <a class="banner banner--pamp" href={path(lang, '/products/pamp/')}>
+      <a class="banner banner--pamp reveal" href={path(lang, '/products/pamp/')}>
+        <span class="banner-frame" aria-hidden="true"></span>
+        <span class="banner-rings" aria-hidden="true"></span>
+        <span class="banner-top">
+          <span class="banner-index ltr">01</span>
+          <span class="banner-kicker">{t.pampKicker[lang]}</span>
+        </span>
         <span class="banner-art"><ProductArt kind="pamp" label="100 g" shadow={false} /></span>
         <span class="banner-copy">
           <span class="banner-title">{t.pampBanner[lang]}</span>
           <span class="banner-sub">{t.pampBannerSub[lang]}</span>
-          <span class="banner-cta">{t.discover[lang]}<Icon name="arrow" size={18} flip /></span>
+          <span class="banner-chips ltr">{t.pampChips.map((c) => <span>{c}</span>)}</span>
         </span>
+        <span class="banner-go" aria-hidden="true"><Icon name="arrow" size={20} flip /></span>
+        <span class="visually-hidden">{t.discover[lang]}</span>
       </a>
-      <a class="banner banner--photo" href={path(lang, '/products/1-kilo-bar/')}>
-        <ProductVisual kind="kilo" image={kiloImage} sizes="(max-width: 900px) 92vw, 520px" widths={[420]} class="banner-photo" />
+      <a class="banner banner--photo reveal" href={path(lang, '/products/1-kilo-bar/')}>
+        <ProductVisual kind="kilo" image={kiloImage} sizes="(max-width: 900px) 92vw, 620px" widths={[420]} class="banner-photo" />
         <span class="banner-scrim" aria-hidden="true"></span>
+        <span class="banner-frame" aria-hidden="true"></span>
+        <span class="banner-top">
+          <span class="banner-index ltr">02</span>
+          <span class="banner-kicker">{t.bigKicker[lang]}</span>
+        </span>
         <span class="banner-copy">
           <span class="banner-title">{t.bigBanner[lang]}</span>
           <span class="banner-sub">{t.bigBannerSub[lang]}</span>
-          <span class="banner-cta">{t.discover[lang]}<Icon name="arrow" size={18} flip /></span>
+          <span class="banner-chips ltr">{t.bigChips.map((c) => <span>{c}</span>)}</span>
         </span>
+        <span class="banner-go" aria-hidden="true"><Icon name="arrow" size={20} flip /></span>
+        <span class="visually-hidden">{t.discover[lang]}</span>
       </a>
     </div>
   </section>
 
-  <!-- ============ PAMP WEIGHTS ROW ============ -->
-  <section class="weights-sec" aria-labelledby="weights-title">
+  <!-- ============ PAMP WEIGHTS ROW (weight-scale carousel) ============ -->
+  <section class="weights-sec" aria-labelledby="weights-title" data-wcarousel>
     <div class="container">
       <div class="row-head">
         <h2 id="weights-title" class="row-title">{t.weightsTitle[lang]}</h2>
-        <a class="row-link" href={path(lang, '/products/pamp/')}>
-          {t.viewAll[lang]}
-          <Icon name="chevron" size={16} flip />
-        </a>
+        <div class="row-tools">
+          <a class="row-link" href={path(lang, '/products/pamp/')}>
+            {t.viewAll[lang]}
+            <Icon name="chevron" size={16} flip />
+          </a>
+          <div class="wnav">
+            <button type="button" class="wnav-btn" data-wprev aria-label={t.prev[lang]} disabled>
+              <Icon name="arrow" size={18} class="wnav-back" flip />
+            </button>
+            <button type="button" class="wnav-btn" data-wnext aria-label={t.next[lang]}>
+              <Icon name="arrow" size={18} flip />
+            </button>
+          </div>
+        </div>
       </div>
-      <ul class="weights">
+    </div>
+
+    <ul class="weights" data-wtrack>
+      {
+        pampAsc.map((p) => (
+          <li class="wcard">
+            <a class="wcard-art" href={path(lang, `/products/${p.slug}/`)} tabindex="-1" aria-hidden="true" draggable="false">
+              <ProductArt kind="pamp" label={p.artLabel} shadow={false} />
+            </a>
+            <h3>
+              <a href={path(lang, `/products/${p.slug}/`)} draggable="false">
+                <span class="wcard-w ltr" aria-hidden="true">{p.artLabel}</span>
+                <span class="visually-hidden">{p.name[lang]}</span>
+              </a>
+            </h3>
+            <p class="wcard-sum">{p.summary[lang]}</p>
+            <p class="wcard-meta">
+              PAMP Suisse · <span class="ltr">999.9</span>
+            </p>
+            <a class="btn btn--gold btn--sm wcard-btn" href={`${contact}?product=${p.slug}#enquiry`} data-enquire={p.slug} draggable="false">
+              {t.ask[lang]}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="container">
+      <div class="wscale">
+        <span class="wscale-band" data-wband aria-hidden="true"></span>
+        <ol class="wscale-list" aria-label={t.weightsTitle[lang]}>
         {
-          pampAsc.map((p) => (
-            <li class="wcard">
-              <a class="wcard-art" href={path(lang, `/products/${p.slug}/`)} tabindex="-1" aria-hidden="true">
-                <ProductArt kind="pamp" label={p.artLabel} shadow={false} />
-              </a>
-              <h3>
-                <a href={path(lang, `/products/${p.slug}/`)}>{p.name[lang]}</a>
-              </h3>
-              <p class="wcard-meta">
-                <span class="ltr">999.9</span> {ui.product.purity[lang]}
-              </p>
-              <a class="btn btn--gold btn--sm wcard-btn" href={`${contact}?product=${p.slug}#enquiry`} data-enquire={p.slug}>
-                {t.ask[lang]}
-              </a>
+          pampAsc.map((p, i) => (
+            <li>
+              <button type="button" data-wgoto={i}>
+                <span class="wscale-tick" aria-hidden="true"></span>
+                <span class="ltr">{p.artLabel}</span>
+              </button>
             </li>
           ))
         }
-      </ul>
+        </ol>
+      </div>
     </div>
   </section>
 
@@ -270,48 +330,90 @@ const motes = [
 
   <!-- ============ VISIT (bronze band) ============ -->
   <section class="visit" aria-labelledby="visit-title">
-    <div class="container visit-grid">
-      <div class="visit-copy">
-        <h2 id="visit-title">{t.visitTitle[lang]}</h2>
-        <p>{t.visitBody[lang]}</p>
-        <dl>
-          <div>
-            <dt>{ui.contact.location[lang]}</dt>
-            <dd>{site.address[lang]}</dd>
-          </div>
-          <div>
-            <dt>{ui.contact.hours[lang]}</dt>
-            <dd>{site.hours[lang]}</dd>
-          </div>
-          <div>
-            <dt>{ui.contact.phone[lang]}</dt>
-            <dd>
-              {
-                site.phones.map((ph) => (
-                  <a class="ltr" href={telLink(ph)}>
-                    {ph}
-                  </a>
-                ))
-              }
-            </dd>
-          </div>
-        </dl>
-        <div class="visit-actions">
-          <a class="btn btn--gold" href={site.maps.directions} target="_blank" rel="noopener">
-            <Icon name="pin" size={18} />
-            {ui.cta.directions[lang]}
-          </a>
-          <a class="btn btn-ivory" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
-            <Icon name="whatsapp" size={18} />
-            {ui.cta.whatsapp[lang]}
-          </a>
+    <span class="visit-glow" aria-hidden="true"></span>
+    <div class="container">
+      <header class="visit-head">
+        <div>
+          <span class="visit-kicker"><span class="dot" aria-hidden="true"></span>{t.visitKicker[lang]}</span>
+          <h2 id="visit-title">{t.visitTitle[lang]}</h2>
         </div>
-      </div>
-      <div class="visit-map">
-        <iframe src={site.maps.embed} title={ui.contact.mapTitle[lang]} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <p>{t.visitBody[lang]}</p>
+      </header>
+
+      <div class="visit-grid">
+        <ThemedMap lang={lang} class="visit-map">
+          <span class="map-chip">
+            <span class="metro-badge ltr" aria-hidden="true">M</span>
+            <span>
+              <strong>{t.metro[lang]}</strong>
+              <small>{t.metroNote[lang]}</small>
+            </span>
+          </span>
+        </ThemedMap>
+
+        <aside class="visit-card">
+          <img class="visit-mark" src={markGoldUrl} alt="" width="40" height="39" />
+          <ul class="visit-rows">
+            <li>
+              <span class="vi"><Icon name="pin" size={20} /></span>
+              <span>
+                <span class="vl">{ui.contact.location[lang]}</span>
+                <span class="vv">{site.address[lang]}</span>
+              </span>
+            </li>
+            <li>
+              <span class="vi"><Icon name="clock" size={20} /></span>
+              <span>
+                <span class="vl">
+                  {ui.contact.hours[lang]}
+                  <span class="open-status" data-open-status data-open={t.openNow[lang]} data-closed={t.closedNow[lang]} hidden></span>
+                </span>
+                <span class="vv">{site.hours[lang]}</span>
+              </span>
+            </li>
+            <li>
+              <span class="vi"><Icon name="phone" size={20} /></span>
+              <span>
+                <span class="vl">{ui.contact.phone[lang]}</span>
+                <span class="vv vv-phones">
+                  {
+                    site.phones.map((ph) => (
+                      <a class="ltr" href={telLink(ph)}>
+                        {ph}
+                      </a>
+                    ))
+                  }
+                </span>
+              </span>
+            </li>
+          </ul>
+          <div class="visit-actions">
+            <a class="btn btn--gold" href={site.maps.directions} target="_blank" rel="noopener">
+              <Icon name="pin" size={18} />
+              {ui.cta.directions[lang]}
+            </a>
+            <a class="btn btn-ivory" href={waLink(ui.form.waGreeting[lang])} target="_blank" rel="noopener">
+              <Icon name="whatsapp" size={18} />
+              {ui.cta.whatsapp[lang]}
+            </a>
+          </div>
+        </aside>
       </div>
     </div>
   </section>
+
+  <script>
+    // Live "open now" badge. Shop hours are 10:00–22:00 Doha time (UTC+3, no DST) — keep in sync with site.hours.
+    const el = document.querySelector<HTMLElement>('[data-open-status]');
+    if (el) {
+      const now = new Date();
+      const h = (now.getUTCHours() + 3) % 24 + now.getUTCMinutes() / 60;
+      const open = h >= 10 && h < 22;
+      el.textContent = (open ? el.dataset.open : el.dataset.closed) ?? '';
+      el.classList.toggle('is-open', open);
+      el.hidden = false;
+    }
+  </script>
 
   <!-- ============ FAQ ============ -->
   <section class="faq-sec" aria-labelledby="faq-title">
@@ -667,69 +769,139 @@ const motes = [
 
   .banner-grid {
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(14px, 1.6vw, 22px);
   }
 
   .banner {
     position: relative;
     overflow: hidden;
-    display: block;
-    min-height: clamp(360px, 36vw, 480px);
-    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: clamp(420px, 40vw, 540px);
+    padding: clamp(26px, 3vw, 44px);
+    border-radius: 28px;
     isolation: isolate;
+    box-shadow: 0 30px 60px -36px rgb(40 26 6 / 55%);
+    transition:
+      transform 0.6s var(--ease),
+      box-shadow 0.6s var(--ease);
+  }
+
+  .banner:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 44px 80px -40px rgb(40 26 6 / 70%);
+  }
+
+  /* Hairline gold frame inset from the edge — reads like a certificate border */
+  .banner-frame {
+    position: absolute;
+    inset: 12px;
+    border-radius: 20px;
+    border: 1px solid rgb(226 194 122 / 22%);
+    pointer-events: none;
+    transition: border-color 0.6s var(--ease), inset 0.6s var(--ease);
+  }
+
+  .banner:hover .banner-frame {
+    inset: 9px;
+    border-color: rgb(226 194 122 / 50%);
   }
 
   .banner--pamp {
     background:
-      repeating-radial-gradient(circle at 80% 30%, rgb(226 194 122 / 9%) 0 1px, transparent 1px 10px),
-      radial-gradient(60% 70% at 70% 40%, rgb(70 105 200 / 55%), transparent 70%),
-      linear-gradient(160deg, #13286a, #0a1638);
+      radial-gradient(55% 60% at 72% 34%, rgb(80 118 220 / 45%), transparent 70%),
+      linear-gradient(155deg, #172e78 0%, #0c1a44 55%, #070f2a 100%);
     color: #f6ecd6;
   }
 
-  .banner--gold {
-    background:
-      radial-gradient(70% 70% at 70% 30%, rgb(255 248 228 / 90%), transparent 70%),
-      linear-gradient(160deg, #ecd9b0, #c9a565);
-    color: var(--ink);
+  /* Guilloché-style rings radiating from behind the bar */
+  .banner-rings {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(circle at 72% 34%, rgb(226 194 122 / 10%) 0 1px, transparent 1px 14px);
+    -webkit-mask-image: radial-gradient(60% 70% at 72% 34%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(60% 70% at 72% 34%, #000 30%, transparent 75%);
+  }
+
+  .banner-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  :lang(ar) .banner-top {
+    letter-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  .banner-index {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    color: var(--gold-300);
+    padding-inline-end: 14px;
+    border-inline-end: 1px solid rgb(226 194 122 / 35%);
+  }
+
+  .banner-kicker {
+    opacity: 0.8;
   }
 
   .banner-art {
     position: absolute;
-    inset-block: 5% 40%;
-    inset-inline-end: 5%;
-    width: 56%;
+    top: 12%;
+    inset-inline-end: 6%;
+    width: 44%;
+    height: 56%;
     display: grid;
     place-items: center;
     z-index: -1;
-    transition: transform 0.8s var(--ease);
+    transition: transform 0.9s var(--ease);
   }
 
   .banner-art :global(svg) {
     width: 100%;
     max-height: 100%;
-    filter: drop-shadow(0 30px 30px rgb(0 0 0 / 35%));
+    filter: drop-shadow(0 34px 34px rgb(0 0 0 / 45%));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .banner-art {
+      animation: banner-float 7s ease-in-out infinite;
+    }
+  }
+
+  @keyframes banner-float {
+    50% {
+      translate: 0 -10px;
+      rotate: -1.5deg;
+    }
   }
 
   .banner:hover .banner-art {
-    transform: scale(1.04);
+    transform: scale(1.05);
   }
 
   .banner-copy {
-    position: absolute;
-    inset-inline-start: clamp(24px, 3vw, 40px);
-    bottom: clamp(24px, 3vw, 40px);
+    position: relative;
     display: grid;
-    gap: 10px;
-    max-width: 60%;
+    gap: 12px;
+    max-width: min(30rem, 66%);
   }
 
   .banner-title {
     font-family: var(--font-display);
-    font-size: clamp(2.2rem, 3.8vw, 3.4rem);
+    font-size: clamp(2.3rem, 3.9vw, 3.6rem);
     font-weight: 500;
-    line-height: 1;
+    line-height: 0.98;
   }
 
   :lang(ar) .banner-title {
@@ -739,19 +911,66 @@ const motes = [
 
   .banner-sub {
     font-size: 0.98rem;
-    opacity: 0.85;
+    opacity: 0.82;
     max-width: 34ch;
   }
 
-  .banner-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-    font-weight: 500;
+  .banner-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
   }
 
-  /* Photo banner: image fills the tile, a dark scrim keeps the title readable */
+  :lang(ar) .banner-chips {
+    justify-content: flex-end;
+  }
+
+  .banner-chips span {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: #f6ecd6;
+    background: rgb(255 255 255 / 7%);
+    border: 1px solid rgb(226 194 122 / 30%);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: background 0.4s, border-color 0.4s;
+  }
+
+  .banner:hover .banner-chips span {
+    border-color: rgb(226 194 122 / 55%);
+  }
+
+  /* Round arrow button pinned to the corner */
+  .banner-go {
+    position: absolute;
+    bottom: clamp(26px, 3vw, 44px);
+    inset-inline-end: clamp(26px, 3vw, 44px);
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    color: #1d1404;
+    background: linear-gradient(135deg, #f1d58e, #c99a45);
+    box-shadow: 0 10px 24px -8px rgb(0 0 0 / 50%);
+    transition:
+      transform 0.5s var(--ease),
+      width 0.5s var(--ease);
+  }
+
+  .banner:hover .banner-go {
+    transform: rotate(-45deg) scale(1.06);
+  }
+
+  :dir(rtl) .banner:hover .banner-go,
+  [dir='rtl'] .banner:hover .banner-go {
+    transform: rotate(45deg) scale(1.06);
+  }
+
+  /* Photo banner: image fills the tile, a scrim keeps the copy readable */
   .banner--photo {
     background: #2a1d0c;
     color: #fbf3e2;
@@ -761,30 +980,20 @@ const motes = [
     position: absolute;
     inset: 0;
     z-index: -2;
-    transition: transform 1s var(--ease);
+    transition: transform 1.2s var(--ease);
   }
 
   .banner--photo:hover :global(.banner-photo) {
-    transform: scale(1.04);
+    transform: scale(1.06);
   }
 
   .banner-scrim {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(180deg, rgb(20 12 2 / 0%) 30%, rgb(20 12 2 / 78%) 100%);
-  }
-
-  .banner--photo .banner-cta {
-    color: var(--gold-300);
-  }
-
-  .banner--pamp .banner-cta {
-    color: var(--gold-300);
-  }
-
-  .banner--gold .banner-cta {
-    color: var(--gold-800);
+    background:
+      linear-gradient(180deg, rgb(20 12 2 / 55%) 0%, rgb(20 12 2 / 0%) 26%),
+      linear-gradient(180deg, rgb(20 12 2 / 0%) 38%, rgb(20 12 2 / 86%) 100%);
   }
 
   .banner:focus-visible {
@@ -793,6 +1002,8 @@ const motes = [
 
   /* ================= PAMP WEIGHTS ROW ================= */
   .weights-sec {
+    /* Extra bottom space runs behind the statement's curved top, so its corners show this beige, not the page cream */
+    padding-bottom: calc(clamp(64px, 9vw, 120px) + 64px);
     background: linear-gradient(180deg, var(--bg) 0%, #f4eee4 100%);
   }
 
@@ -802,6 +1013,12 @@ const motes = [
     align-items: flex-end;
     gap: 16px;
     margin-block-end: clamp(28px, 4vw, 44px);
+  }
+
+  .row-tools {
+    display: flex;
+    align-items: center;
+    gap: 20px;
   }
 
   .row-link {
@@ -816,61 +1033,215 @@ const motes = [
     color: var(--gold-700);
   }
 
+  .wnav {
+    display: flex;
+    gap: 8px;
+  }
+
+  .wnav-btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-2);
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      border-color 0.25s,
+      opacity 0.25s;
+  }
+
+  .wnav-btn:hover:not(:disabled) {
+    color: #1d1404;
+    background: linear-gradient(135deg, #f1d58e, #c99a45);
+    border-color: transparent;
+  }
+
+  .wnav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* Back arrow = the forward arrow turned around (direction-aware via the icon's own RTL flip) */
+  .wnav-btn :global(.wnav-back) {
+    rotate: 180deg;
+  }
+
+  /* Track runs past the container on the trailing side so the next card peeks in */
   .weights {
+    --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+
     list-style: none;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(220px, 1fr);
+    grid-auto-columns: clamp(230px, 21vw, 270px);
     gap: 18px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    padding-bottom: 12px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--gold-300) transparent;
+    scroll-padding-inline: var(--edge);
+    padding: 8px var(--edge) 24px;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+
+  .weights::-webkit-scrollbar {
+    display: none;
+  }
+
+  .weights.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
   }
 
   .wcard {
+    /* Contains the visually-hidden product name, so off-screen cards can't widen the page */
+    position: relative;
     scroll-snap-align: start;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 16px 18px 20px;
-    border-radius: 20px;
+    padding: 14px 14px 20px;
+    border-radius: 22px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(60 40 10 / 6%), 0 10px 30px -18px rgb(60 40 10 / 30%);
+    box-shadow:
+      0 1px 2px rgb(60 40 10 / 6%),
+      0 14px 34px -22px rgb(60 40 10 / 35%);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease);
+  }
+
+  .wcard:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgb(60 40 10 / 6%),
+      0 22px 40px -22px rgb(60 40 10 / 45%);
   }
 
   .wcard-art {
     display: block;
-    margin: -4px -6px 8px;
-    border-radius: 14px;
-    background: radial-gradient(70% 70% at 50% 45%, #fff6e2, #f3e8d4);
+    padding: 10px 18px;
+    border-radius: 16px;
+    background: radial-gradient(70% 70% at 50% 45%, #fff6e2, #f1e4cc);
   }
 
   .wcard-art :global(svg) {
     width: 100%;
+    transition: transform 0.6s var(--ease);
+  }
+
+  .wcard:hover .wcard-art :global(svg) {
+    transform: translateY(-4px) rotate(-1.5deg);
   }
 
   .wcard h3 {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 500;
-    line-height: 1.4;
-    min-height: 2.8em;
+    margin: 18px 6px 0;
+    line-height: 1;
   }
 
-  .wcard h3 a:hover {
+  .wcard-w {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 2.3rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-align: start;
+    font-variant-numeric: lining-nums;
+  }
+
+  .wcard h3 a:hover .wcard-w {
     color: var(--gold-700);
   }
 
+  .wcard-sum {
+    margin: 8px 6px 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+    min-height: 3em;
+  }
+
   .wcard-meta {
-    font-size: 0.85rem;
+    margin: 6px 6px 0;
+    font-size: 0.8rem;
     color: var(--muted);
   }
 
   .wcard-btn {
     align-self: flex-start;
-    margin-top: 10px;
+    margin: 16px 6px 0;
+  }
+
+  /* ---- Weight scale: one tick per bar, gold band = weights in view ---- */
+  .wscale {
+    position: relative;
+    margin-top: 14px;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .wscale-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .wscale-band {
+    position: absolute;
+    top: -2px;
+    height: 3px;
+    inset-inline-start: var(--band-start, 0%);
+    width: var(--band-size, 50%);
+    border-radius: 3px;
+    background: linear-gradient(90deg, #c99a45, #f1d58e, #c99a45);
+    transition:
+      inset-inline-start 0.45s var(--ease),
+      width 0.45s var(--ease);
+  }
+
+  .wscale button {
+    display: grid;
+    grid-template-rows: 16px auto; /* fixed tick row so labels don't jump when a tick grows */
+    justify-items: start;
+    gap: 8px;
+    width: 100%;
+    padding: 0 0 4px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  .wscale-tick {
+    width: 1px;
+    height: 10px;
+    background: var(--line-2);
+    transition:
+      background-color 0.3s,
+      height 0.3s;
+  }
+
+  .wscale button:hover,
+  .wscale button.is-active {
+    color: var(--ink);
+  }
+
+  .wscale button.is-active .wscale-tick {
+    height: 16px;
+    background: var(--gold-500);
+  }
+
+  .wscale button:focus-visible,
+  .wnav-btn:focus-visible {
+    outline: 2px solid var(--gold-500);
+    outline-offset: 3px;
   }
 
   /* ================= STATEMENT ================= */
@@ -883,6 +1254,7 @@ const motes = [
       linear-gradient(180deg, #0b1740, #12235a);
     color: #c9cfe2;
     border-radius: 50% 50% 0 0 / 64px 64px 0 0;
+    margin-top: -64px;
   }
 
   .glow {
@@ -1094,69 +1466,256 @@ const motes = [
 
   /* ================= VISIT (bronze) ================= */
   .visit {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     padding-block: clamp(72px, 10vw, 130px);
     background:
-      radial-gradient(60% 80% at 80% 20%, rgb(150 115 55 / 45%), transparent 70%),
-      linear-gradient(180deg, #4d3d24, #3a2d19);
+      radial-gradient(70% 60% at 85% 0%, rgb(170 128 58 / 40%), transparent 70%),
+      linear-gradient(180deg, #4a3a21, #2f2414);
     color: #e7dcc5;
   }
 
-  .visit-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: clamp(32px, 5vw, 72px);
-    align-items: center;
+  /* Soft spotlight that sits behind the map */
+  .visit-glow {
+    position: absolute;
+    inset: 30% -10% -20% 20%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(226 186 110 / 22%), transparent);
+    filter: blur(20px);
+    pointer-events: none;
   }
 
-  .visit-copy {
+  .visit-head {
     display: grid;
-    gap: 18px;
-    align-content: start;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(20px, 4vw, 64px);
+    align-items: end;
+    padding-bottom: clamp(28px, 4vw, 48px);
+    margin-bottom: clamp(28px, 4vw, 48px);
+    border-bottom: 1px solid rgb(226 194 122 / 20%);
+  }
+
+  .visit-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold-300);
+  }
+
+  :lang(ar) .visit-kicker {
+    letter-spacing: 0;
+    font-size: 0.92rem;
+  }
+
+  .visit-kicker .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-300);
+    box-shadow: 0 0 0 4px rgb(226 194 122 / 18%);
   }
 
   .visit h2 {
     color: #fbf3e2;
-    font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
     font-weight: 500;
-    line-height: 1.05;
+    line-height: 1;
   }
 
   :lang(ar) .visit h2 {
-    font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
     line-height: 1.3;
   }
 
-  .visit-copy > p {
-    max-width: 44ch;
+  .visit-head p {
+    max-width: 42ch;
+    font-size: 1.05rem;
+    opacity: 0.85;
   }
 
-  .visit dl {
+  .visit-grid {
     display: grid;
-    gap: 14px;
-    margin: 8px 0;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: clamp(16px, 2vw, 24px);
+    align-items: stretch;
   }
 
-  .visit dt {
-    font-size: 0.85rem;
+  .visit :global(.visit-map) {
+    position: relative;
+    min-height: 460px;
+    overflow: hidden;
+    border-radius: 28px;
+    background: #3a2d19;
+    box-shadow:
+      0 0 0 1px rgb(226 194 122 / 25%),
+      0 40px 70px -36px rgb(0 0 0 / 70%);
+  }
+
+  .map-chip {
+    position: absolute;
+    z-index: 2;
+    inset-inline-start: 16px;
+    top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px 10px 10px;
+    border-radius: 999px;
+    color: var(--ink);
+    background: rgb(255 251 242 / 92%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 12px 30px -12px rgb(0 0 0 / 45%);
+    pointer-events: none;
+  }
+
+  :lang(ar) .map-chip {
+    padding: 10px 10px 10px 18px;
+  }
+
+  .map-chip strong {
+    display: block;
+    font-weight: 600;
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+
+  .map-chip small {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .metro-badge {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-weight: 700;
+    color: #fff;
+    background: #8a1538; /* Doha Metro maroon */
+  }
+
+  .visit-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: clamp(24px, 3vw, 40px);
+    border-radius: 28px;
+    background:
+      linear-gradient(160deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 3%));
+    border: 1px solid rgb(226 194 122 / 22%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .visit-mark {
+    width: 40px;
+    height: auto;
+  }
+
+  .visit-rows {
+    list-style: none;
+    display: grid;
+  }
+
+  .visit-rows li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding-block: 18px;
+  }
+
+  .visit-rows li + li {
+    border-top: 1px solid rgb(226 194 122 / 14%);
+  }
+
+  .vi {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
     color: var(--gold-300);
+    background: rgb(226 194 122 / 10%);
+    border: 1px solid rgb(226 194 122 / 22%);
   }
 
-  .visit dd {
-    margin: 0;
+  .vl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-300);
+    margin-bottom: 4px;
+  }
+
+  :lang(ar) .vl {
+    letter-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  .vv {
+    display: block;
     color: #fbf3e2;
+    line-height: 1.5;
+  }
+
+  .vv-phones {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 18px;
   }
 
-  .visit dd a:hover {
+  .vv a:hover {
     color: var(--gold-300);
+  }
+
+  .open-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #f0c9b8;
+    background: rgb(200 90 60 / 18%);
+  }
+
+  .open-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .open-status.is-open {
+    color: #a6e3b4;
+    background: rgb(70 170 100 / 18%);
   }
 
   .visit-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    margin-top: auto;
+  }
+
+  .visit-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .btn-ivory {
@@ -1166,23 +1725,6 @@ const motes = [
 
   .btn-ivory:hover {
     background: #fff;
-  }
-
-  .visit-map {
-    position: relative;
-    min-height: 420px;
-    overflow: hidden;
-    border-radius: 32px;
-    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 60%);
-  }
-
-  .visit-map iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    filter: sepia(0.3) saturate(0.85);
   }
 
   /* ================= FAQ ================= */
@@ -1212,12 +1754,31 @@ const motes = [
   @media (max-width: 900px) {
     .banner-grid,
     .visit-grid,
+    .visit-head,
     .faq-grid {
       grid-template-columns: 1fr;
     }
 
-    .visit-map {
-      min-height: 320px;
+    .visit :global(.visit-map) {
+      min-height: 380px;
+    }
+
+    .banner {
+      min-height: 440px;
+    }
+
+    .banner-art {
+      width: 52%;
+      height: 46%;
+    }
+
+    .banner-copy {
+      max-width: calc(100% - 64px);
+    }
+
+    .banner-go {
+      width: 48px;
+      height: 48px;
     }
   }
 
@@ -1287,14 +1848,24 @@ const motes = [
     }
 
     .weights {
-      grid-auto-columns: 72%;
-      margin-inline: calc(var(--gutter) * -1);
-      padding-inline: var(--gutter);
-      scroll-padding-inline: var(--gutter);
+      grid-auto-columns: 74%;
+    }
+
+    .wnav {
+      display: none;
+    }
+
+    .wscale button {
+      font-size: 0.78rem;
     }
 
     .statement {
       border-radius: 50% 50% 0 0 / 32px 32px 0 0;
+      margin-top: -32px;
+    }
+
+    .weights-sec {
+      padding-bottom: calc(clamp(64px, 9vw, 120px) + 32px);
     }
 
     .facts {
@@ -1321,6 +1892,109 @@ const motes = [
 </style>
 
 <script>
+  // ---- PAMP weight carousel: buttons, drag-to-scroll and the weight scale ----
+  for (const root of document.querySelectorAll<HTMLElement>('[data-wcarousel]')) {
+    const track = root.querySelector<HTMLElement>('[data-wtrack]')!;
+    const cards = [...track.children] as HTMLElement[];
+    const prev = root.querySelector<HTMLButtonElement>('[data-wprev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-wnext]')!;
+    const band = root.querySelector<HTMLElement>('[data-wband]')!;
+    const ticks = [...root.querySelectorAll<HTMLButtonElement>('[data-wgoto]')];
+    const rtl = getComputedStyle(track).direction === 'rtl';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
+
+    const step = () => cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
+
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      const pos = Math.abs(track.scrollLeft);
+      prev.disabled = pos <= 2;
+      next.disabled = pos >= max - 2;
+
+      // Which cards are (mostly) in view → highlight their ticks and stretch the band over them
+      const tr = track.getBoundingClientRect();
+      const visible = cards
+        .map((c, i) => {
+          const r = c.getBoundingClientRect();
+          const shown = Math.min(r.right, tr.right) - Math.max(r.left, tr.left);
+          return shown > r.width * 0.6 ? i : -1;
+        })
+        .filter((i) => i >= 0);
+      const first = visible[0] ?? 0;
+      const last = visible[visible.length - 1] ?? 0;
+      ticks.forEach((t, i) => t.classList.toggle('is-active', i >= first && i <= last));
+      band.style.setProperty('--band-start', `${(first / cards.length) * 100}%`);
+      band.style.setProperty('--band-size', `${((last - first + 1) / cards.length) * 100}%`);
+    };
+
+    const go = (dir: 1 | -1) => track.scrollBy({ left: dir * step() * (rtl ? -1 : 1), behavior });
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    ticks.forEach((t, i) =>
+      t.addEventListener('click', () => {
+        const target = cards[i];
+        // Resolved padding = the container edge cards snap to (scroll-padding reads back as an unresolved max())
+        const edge = parseFloat(getComputedStyle(track).paddingInlineStart) || 0;
+        const tr = track.getBoundingClientRect();
+        const cr = target.getBoundingClientRect();
+        const delta = rtl ? cr.right - (tr.right - edge) : cr.left - (tr.left + edge);
+        track.scrollBy({ left: delta, behavior });
+      }),
+    );
+
+    // Mouse drag (touch already scrolls natively)
+    let startX = 0;
+    let startScroll = 0;
+    let dragged = false;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      startX = e.clientX;
+      startScroll = track.scrollLeft;
+      dragged = false;
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX;
+        if (!dragged && Math.abs(dx) > 5) {
+          dragged = true;
+          track.classList.add('is-dragging');
+        }
+        if (dragged) track.scrollLeft = startScroll - dx;
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        if (dragged) {
+          // Re-enable snapping, then settle on the nearest card
+          const left = track.scrollLeft;
+          track.classList.remove('is-dragging');
+          track.scrollLeft = left;
+        }
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+    // A drag shouldn't also count as a click on a card link
+    track.addEventListener(
+      'click',
+      (e) => {
+        if (dragged) {
+          e.preventDefault();
+          e.stopPropagation();
+          dragged = false;
+        }
+      },
+      true,
+    );
+
+    let raf = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    });
+    window.addEventListener('resize', update);
+    update();
+  }
+
   // Light follows the pointer across the assay card, with a slight tilt — like turning a bar under shop lights.
   const hero = document.querySelector<HTMLElement>('.hero');
   const card = document.querySelector<HTMLElement>('[data-assay]');

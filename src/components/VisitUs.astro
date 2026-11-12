@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import SectionHead from './SectionHead.astro';
+import ThemedMap from './ThemedMap.astro';
 import type { Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
 import { site, telLink, waLink } from '@/config/site';
@@ -22,21 +23,15 @@ const c = ui.contact;
       )
     }
     <div class="visit-grid">
-      <div class="map reveal">
-        <iframe
-          src={site.maps.embed}
-          title={c.mapTitle[lang]}
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          allowfullscreen></iframe>
+      <ThemedMap lang={lang} class="map reveal">
         <div class="map-pin glass">
-          <img src="/favicon.svg" alt="" width="36" height="36" />
+          <span class="metro-badge ltr" aria-hidden="true">M</span>
           <span>
-            <strong>{site.name[lang]}</strong>
-            <span>{lang === 'ar' ? 'قرب مترو سوق واقف' : 'Near Souq Waqif Metro'}</span>
+            <strong>{lang === 'ar' ? 'مترو سوق واقف' : 'Souq Waqif Metro'}</strong>
+            <span>{lang === 'ar' ? 'على بعد دقائق سيراً' : 'A few minutes’ walk'}</span>
           </span>
         </div>
-      </div>
+      </ThemedMap>
 
       <ul class="info reveal">
         <li>
@@ -59,7 +54,7 @@ const c = ui.contact;
                 site.phones.map((p, i) => (
                   <>
                     {i > 0 && <span class="sep"> · </span>}
-                    <a class="ltr" href={telLink(p)}>{p}</a>
+                    <a class="ltr phone" href={telLink(p)}>{p}</a>
                   </>
                 ))
               }
@@ -104,36 +99,44 @@ const c = ui.contact;
     align-items: stretch;
   }
 
-  .map {
+  /* The map root is rendered by ThemedMap, so reach it with :global */
+  .visit-grid :global(.map) {
     position: relative;
     min-height: 420px;
     overflow: hidden;
     border-radius: var(--radius-lg);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    background: var(--bg-2);
-  }
-
-  iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    filter: sepia(0.25) saturate(0.9);
   }
 
   .map-pin {
     position: absolute;
+    z-index: 2;
     top: 16px;
     inset-inline-start: 16px;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
-    border-radius: 14px;
+    padding: 8px 16px 8px 8px;
+    border-radius: 999px;
     font-size: 0.85rem;
     box-shadow: var(--shadow);
+    pointer-events: none;
+  }
+
+  :lang(ar) .map-pin {
+    padding: 8px 8px 8px 16px;
+  }
+
+  .metro-badge {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-weight: 700;
+    color: #fff;
+    background: #8a1538; /* Doha Metro maroon */
   }
 
   .map-pin strong {
@@ -144,6 +147,13 @@ const c = ui.contact;
 
   .map-pin span span {
     color: var(--muted);
+  }
+
+  /* Keep each number whole and left-to-right, so Arabic wrapping can't split or reorder it */
+  .phone {
+    display: inline-block;
+    unicode-bidi: isolate;
+    white-space: nowrap;
   }
 
   .info {
@@ -214,8 +224,8 @@ const c = ui.contact;
       grid-template-columns: 1fr;
     }
 
-    .map {
-      min-height: 320px;
+    .visit-grid :global(.map) {
+      min-height: 360px;
     }
   }
 </style>

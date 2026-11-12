@@ -2,15 +2,14 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import ProductArt from '@/components/ProductArt.astro';
-import CategoryCard from '@/components/CategoryCard.astro';
+import ProductVisual from '@/components/ProductVisual.astro';
 import ProductCard from '@/components/ProductCard.astro';
-import SectionHead from '@/components/SectionHead.astro';
 import TrustStrip from '@/components/TrustStrip.astro';
 import CtaBand from '@/components/CtaBand.astro';
 import Icon from '@/components/Icon.astro';
 import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
-import { categories, productsIn } from '@/data/products';
+import { categories, productsIn, categoryHref } from '@/data/products';
 import { breadcrumbSchema } from '@/lib/schema';
 
 interface Props {
@@ -33,6 +32,10 @@ const t = {
     en: 'A premium collection of certified gold products from the world’s most trusted refiners and mints — a secure choice for your wealth, today and tomorrow.',
   },
   catalogue: { ar: 'كتالوج المنتجات', en: 'Product Catalogue' },
+  items: { ar: 'منتجات', en: 'items' },
+  item: { ar: 'منتج', en: 'item' },
+  weights: { ar: 'أوزان', en: 'weights' },
+  enquireCat: { ar: 'اطلب السعر', en: 'Ask for today’s price' },
   catalogueLead: {
     ar: 'جميع المنتجات مع الوزن والنقاء. اضغط على "استفسر الآن" للحصول على السعر الحالي والتوفر.',
     en: 'Every product with its weight and purity. Tap “Enquire Now” for the current price and availability.',
@@ -59,44 +62,94 @@ const t = {
     </a>
     <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.enquire[lang]}</a>
     <div slot="visual" class="hero-products" aria-hidden="true">
-      <ProductArt kind="coin" label="1 OZ" class="hp-coin" />
       <ProductArt kind="bar" label="100 g" class="hp-bar" />
       <ProductArt kind="pamp" label="100 g" class="hp-pamp" />
-      <div class="plinth hp-plinth"></div>
+      <ProductArt kind="coin" label="1 OZ" class="hp-coin" />
     </div>
   </PageHero>
 
-  <section class="section cats" aria-label={ui.nav.products[lang]}>
+  <section class="catalogue" id="catalogue" aria-labelledby="catalogue-title">
     <div class="container">
-      <TrustStrip lang={lang} class="cats-trust" />
-      <div class="cat-grid">
-        {categories.map((c, i) => <CategoryCard lang={lang} category={c} featured={i === 0} />)}
+      <TrustStrip lang={lang} class="cat-trust" />
+
+      <header class="cat-head">
+        <h2 id="catalogue-title">{t.catalogue[lang]}</h2>
+        <p>{t.catalogueLead[lang]}</p>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label={t.catalogue[lang]} data-tabs>
+        {
+          categories.map((c, i) => {
+            const n = productsIn(c.slug).length;
+            return (
+              <a
+                class="tab"
+                role="tab"
+                id={`tab-${c.slug}`}
+                href={`#${c.slug}`}
+                aria-controls={`panel-${c.slug}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                data-tab={c.slug}
+              >
+                <span>{c.short[lang]}</span>
+                <span class="tab-count ltr">{n}</span>
+              </a>
+            );
+          })
+        }
+        <span class="tab-ink" aria-hidden="true" data-tab-ink></span>
       </div>
-    </div>
-  </section>
-
-  <section class="section section--tint" id="catalogue" aria-labelledby="catalogue-title">
-    <div class="container">
-      <SectionHead id="catalogue-title" eyebrow={ui.sections.productsEyebrow[lang]} title={t.catalogue[lang]} lead={t.catalogueLead[lang]} />
-
-      <nav class="cat-tabs" aria-label={t.catalogue[lang]}>
-        {categories.map((c) => <a href={`#cat-${c.slug}`}>{c.short[lang]}</a>)}
-      </nav>
 
       {
-        categories.map((c) => (
-          <div class="cat-block" id={`cat-${c.slug}`}>
-            <div class="cat-block-head">
-              <h3>{c.name[lang]}</h3>
-              {c.optional && <span class="note">{ui.product.optional[lang]}</span>}
-            </div>
-            <div class="product-grid">
-              {productsIn(c.slug).map((p) => (
-                <ProductCard lang={lang} product={p} />
-              ))}
-            </div>
-          </div>
-        ))
+        categories.map((c) => {
+          const items = productsIn(c.slug);
+          const n = items.length;
+          return (
+            <section class="panel" role="tabpanel" id={`panel-${c.slug}`} aria-labelledby={`tab-${c.slug}`} data-panel={c.slug}>
+              <aside class:list={['intro', { 'intro--text': n === 1 }]}>
+                {/* Single-product tabs: the product card already carries the photo, so the intro is text only */}
+                {n > 1 && (
+                  <div class="intro-media">
+                    <ProductVisual kind={c.art} label={c.artLabel} image={c.image} alt="" sizes="(max-width: 900px) 92vw, 380px" />
+                  </div>
+                )}
+                <div class="intro-body">
+                  {c.optional && <span class="intro-tag">{ui.product.optional[lang]}</span>}
+                  <p class="intro-count">
+                    <span class="ltr">{n}</span> {n > 1 ? (c.slug === 'pamp' ? t.weights[lang] : t.items[lang]) : t.item[lang]}
+                  </p>
+                  <h3>{c.name[lang]}</h3>
+                  <p class="intro-desc">{c.description[lang]}</p>
+                  <ul class="intro-hl">
+                    {c.highlights.map((h) => (
+                      <li>
+                        <Icon name="check" size={15} />
+                        {h[lang]}
+                      </li>
+                    ))}
+                  </ul>
+                  <div class="intro-actions">
+                    <a class="btn btn--gold btn--sm" href={`${path(lang, '/contact/')}?product=${items[0]?.slug ?? ''}#enquiry`}>
+                      {t.enquireCat[lang]}
+                    </a>
+                    {n > 1 && (
+                      <a class="intro-link" href={path(lang, categoryHref(c.slug))}>
+                        {ui.cta.viewCollection[lang]}
+                        <Icon name="arrow" size={16} flip />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </aside>
+
+              <div class:list={['grid', { 'grid--single': n === 1 }]}>
+                {items.map((p) => (
+                  <ProductCard lang={lang} product={p} />
+                ))}
+              </div>
+            </section>
+          );
+        })
       }
     </div>
   </section>
@@ -106,55 +159,163 @@ const t = {
   </section>
 </BaseLayout>
 
+<script>
+  // Tabbed catalogue. Without JS every panel stays visible, one after another.
+  for (const list of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = [...list.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!);
+    const ink = list.querySelector<HTMLElement>('[data-tab-ink]')!;
+    const root = list.closest('.catalogue')!;
+    root.classList.add('is-tabbed');
+
+    const moveInk = (tab: HTMLElement) => {
+      ink.style.width = `${tab.offsetWidth}px`;
+      ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+    };
+
+    const select = (slug: string, { focus = false, push = false } = {}) => {
+      const i = Math.max(
+        0,
+        tabs.findIndex((t) => t.dataset.tab === slug),
+      );
+      tabs.forEach((t, j) => {
+        const on = j === i;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[j].hidden = !on;
+      });
+      moveInk(tabs[i]);
+      tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (focus) tabs[i].focus();
+      if (push) history.replaceState(null, '', `#${tabs[i].dataset.tab}`);
+    };
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', (e) => {
+        e.preventDefault();
+        select(t.dataset.tab!, { push: true });
+        revealPanel(panels[i]);
+      });
+      t.addEventListener('keydown', (e) => {
+        const rtl = getComputedStyle(list).direction === 'rtl';
+        const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+        const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+        let j = -1;
+        if (e.key === nextKey) j = (i + 1) % tabs.length;
+        else if (e.key === prevKey) j = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = tabs.length - 1;
+        if (j < 0) return;
+        e.preventDefault();
+        select(tabs[j].dataset.tab!, { focus: true, push: true });
+        revealPanel(panels[j]);
+      });
+    });
+
+    // Line the new panel up just under the sticky tab bar, so a switch always starts at the top of that category
+    const revealPanel = (panel: HTMLElement) => {
+      const stuckTop = parseFloat(getComputedStyle(list).top) || 0;
+      const gap = 16;
+      const target = panel.getBoundingClientRect().top - (stuckTop + list.offsetHeight + gap);
+      if (Math.abs(target) < 4) return;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    };
+
+    const fromHash = () => location.hash.slice(1).replace(/^cat-/, '');
+    select(fromHash() || tabs[0].dataset.tab!);
+    addEventListener('hashchange', () => select(fromHash()));
+    addEventListener('resize', () => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!));
+    document.fonts?.ready.then(() => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!));
+  }
+</script>
+
 <style>
+  /* Desktop/tablet: a loose, scattered cluster — PAMP card raised in the middle, bar and coin tucked low either side */
   .hero-products {
     position: relative;
-    max-width: 520px;
-    aspect-ratio: 1.15;
+    max-width: 540px;
+    aspect-ratio: 1.12;
     margin-inline: auto;
+    direction: ltr; /* same arrangement in both languages */
   }
 
   .hero-products :global(svg) {
     position: absolute;
+    height: auto;
     filter: drop-shadow(0 22px 26px rgb(60 40 10 / 30%));
   }
 
   .hero-products :global(.hp-pamp) {
+    z-index: 1;
     width: 50%;
-    inset-inline-start: 30%;
+    left: 25%;
     top: 0;
-    transform: rotate(4deg);
+    rotate: 4deg;
   }
 
   .hero-products :global(.hp-bar) {
     width: 40%;
-    inset-inline-start: 6%;
-    top: 14%;
-    transform: rotate(-8deg);
-    z-index: 1;
+    left: 7%;
+    top: 30%;
+    rotate: -12deg;
   }
 
   .hero-products :global(.hp-coin) {
-    width: 40%;
-    inset-inline-end: 0;
-    bottom: 6%;
     z-index: 2;
+    width: 40%;
+    right: 5%;
+    top: 46%;
   }
 
-  .hp-plinth {
-    position: absolute;
-    inset-inline: 4%;
-    bottom: 0;
-    height: 56px;
+  /* Phones: one tidy row with even gaps */
+  @media (max-width: 760px) {
+    .hero-products {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0;
+      aspect-ratio: auto;
+      padding-block: 6% 4%;
+    }
+
+    .hero-products :global(.hp-bar),
+    .hero-products :global(.hp-pamp),
+    .hero-products :global(.hp-coin) {
+      position: relative;
+      inset: auto; /* drop the desktop scatter offsets */
+      flex: none;
+      rotate: none;
+    }
+
+    .hero-products :global(.hp-bar) {
+      width: 33%;
+      margin-right: -15%;
+      margin-bottom: 2%;
+      rotate: -6deg;
+    }
+
+    .hero-products :global(.hp-pamp) {
+      width: 44%;
+    }
+
+    .hero-products :global(.hp-coin) {
+      width: 33%;
+      margin-left: -7%;
+      margin-bottom: -2%;
+    }
   }
 
-  .cats {
-    padding-top: 0;
+  /* ================= CATALOGUE ================= */
+  .catalogue {
+    padding-bottom: clamp(56px, 8vw, 96px);
   }
 
-  .cats :global(.cats-trust) {
+  .catalogue :global(.cat-trust) {
+    /* Overlaps the hero's lower edge, so it must sit above it */
+    position: relative;
+    z-index: 2;
     margin-top: -24px;
-    margin-bottom: clamp(40px, 6vw, 64px);
     padding: 20px 8px;
     border-radius: var(--radius-lg);
     background: var(--surface);
@@ -162,92 +323,315 @@ const t = {
     box-shadow: var(--shadow-sm);
   }
 
-  .cat-grid {
+  .cat-head {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 12px;
+    justify-items: start;
+    margin-block: clamp(56px, 8vw, 96px) clamp(24px, 3vw, 32px);
   }
 
-  .cat-tabs {
+  .cat-head h2 {
+    font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+    font-weight: 500;
+    line-height: 1.02;
+  }
+
+  :lang(ar) .cat-head h2 {
+    line-height: 1.3;
+  }
+
+  .cat-head p {
+    max-width: 52ch;
+    color: var(--muted);
+  }
+
+  /* ---- Tab bar: segmented control with a sliding gold ink ---- */
+  .tabs {
     position: sticky;
-    top: calc(var(--header-h) - 4px);
+    top: calc(var(--header-h) + 8px);
     z-index: 5;
     display: flex;
-    gap: 8px;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
     overflow-x: auto;
-    margin-block-end: 32px;
-    padding: 8px;
+    padding: 6px;
     border-radius: 999px;
-    background: rgb(255 253 248 / 92%);
+    background: rgb(255 253 248 / 88%);
     border: 1px solid var(--line);
-    backdrop-filter: blur(10px);
+    box-shadow: 0 14px 30px -20px rgb(90 60 15 / 35%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     scrollbar-width: none;
   }
 
-  .cat-tabs a {
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    position: relative;
+    z-index: 1;
     flex: none;
-    padding: 8px 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px 10px 20px;
     border-radius: 999px;
-    font-size: 0.92rem;
+    font-size: 0.95rem;
+    font-weight: 500;
     color: var(--ink-2);
-    transition: background-color 0.2s, color 0.2s;
+    transition: color 0.3s;
   }
 
-  .cat-tabs a:hover {
-    color: #fff;
-    background: var(--gold-grad);
+  :lang(ar) .tab {
+    padding: 10px 20px 10px 14px;
   }
 
-  .cat-block {
+  .tab:hover {
+    color: var(--ink);
+  }
+
+  .tab-count {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding-inline: 6px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--gold-800);
+    background: var(--gold-100);
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+
+  .tab-ink {
+    display: none;
+  }
+
+  /* Tabs only behave as tabs once JS has taken over */
+  .is-tabbed .tab[aria-selected='true'] {
+    color: #1d1404;
+  }
+
+  .is-tabbed .tab[aria-selected='true'] .tab-count {
+    color: #1d1404;
+    background: rgb(255 255 255 / 45%);
+  }
+
+  .is-tabbed .tab-ink {
+    display: block;
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f1d58e, #c99a45);
+    box-shadow: 0 6px 16px -8px rgb(120 80 20 / 60%);
+    transition:
+      transform 0.45s var(--ease),
+      width 0.45s var(--ease);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--gold-500);
+    outline-offset: 2px;
+  }
+
+  /* ---- Panel: pinned intro + product grid ---- */
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+    align-items: start;
+    margin-top: clamp(24px, 3vw, 36px);
     scroll-margin-top: calc(var(--header-h) + 90px);
   }
 
-  .cat-block + .cat-block {
-    margin-top: 56px;
+  .panel[hidden] {
+    display: none;
   }
 
-  .cat-block-head {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    margin-block-end: 20px;
-    padding-block-end: 12px;
-    border-bottom: 1px solid var(--line-2);
+  .panel + .panel {
+    margin-top: 72px; /* no-JS: panels stack */
   }
 
-  .cat-block-head h3 {
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
+  .is-tabbed .panel + .panel {
+    margin-top: clamp(24px, 3vw, 36px);
   }
 
-  .note {
-    font-size: 0.82rem;
+  @media (prefers-reduced-motion: no-preference) {
+    .is-tabbed .panel:not([hidden]) {
+      animation: panel-in 0.5s var(--ease);
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  .intro {
+    position: sticky;
+    top: calc(var(--header-h) + 90px);
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .intro-media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+    background: radial-gradient(70% 70% at 50% 45%, #fff6e2, #efe1c8);
+  }
+
+  .intro-media :global(svg) {
+    width: 46%;
+    filter: drop-shadow(0 18px 20px rgb(60 40 10 / 28%));
+  }
+
+  .intro-media :global(.pv-photo) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .intro-tag {
+    justify-self: start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--gold-800);
+    background: var(--gold-100);
+  }
+
+  .intro-body {
+    display: grid;
+    gap: 12px;
+    padding: 24px 26px 26px;
+  }
+
+  .intro-count {
+    font-size: 0.85rem;
     color: var(--gold-700);
   }
 
-  .product-grid {
+  .intro h3 {
+    font-size: clamp(1.7rem, 2.4vw, 2.1rem);
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  :lang(ar) .intro h3 {
+    line-height: 1.35;
+  }
+
+  .intro-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+
+  .intro-hl {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .intro-hl li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    color: var(--ink-2);
+    background: var(--bg-2);
+  }
+
+  .intro-hl :global(.icon) {
+    color: var(--gold-600);
+  }
+
+  .intro-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 6px;
+  }
+
+  .intro-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: var(--gold-700);
+  }
+
+  .intro-link:hover {
+    color: var(--ink);
+  }
+
+  .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
     gap: 20px;
   }
 
+  .grid--single {
+    grid-template-columns: minmax(0, 420px);
+  }
+
   .section-pad-top {
-    padding-top: clamp(64px, 9vw, 110px);
+    padding-top: clamp(32px, 5vw, 64px);
   }
 
-  @media (max-width: 1000px) {
-    .cat-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (max-width: 760px) {
-    .cat-grid {
+  @media (max-width: 900px) {
+    .panel {
       grid-template-columns: 1fr;
     }
 
-    .cat-tabs {
-      border-radius: 14px;
-      top: calc(var(--header-h) - 2px);
+    .intro {
+      position: static;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+
+    .intro--text {
+      grid-template-columns: 1fr;
+    }
+
+    .intro-media {
+      aspect-ratio: auto;
+      min-height: 100%;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .tabs {
+      top: calc(var(--header-h) + 4px);
+    }
+
+    .intro {
+      grid-template-columns: 1fr;
+    }
+
+    /* Phones: the cards below already show the bars, so the intro goes straight to the text */
+    .intro-media {
+      display: none;
+    }
+
+    .grid--single {
+      grid-template-columns: 1fr;
     }
   }
 </style>

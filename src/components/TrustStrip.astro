@@ -86,7 +86,8 @@ const items: { icon: IconName; t: { ar: string; en: string }; d: { ar: string; e
       row-gap: 18px;
     }
 
-    li:nth-child(3) {
+    /* Two columns: no divider at the start of a row. `li + li` in the selector so it out-ranks the base divider rule */
+    li + li:nth-child(odd) {
       border-inline-start: 0;
     }
   }

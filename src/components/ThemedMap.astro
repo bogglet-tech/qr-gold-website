@@ -1,0 +1,381 @@
+---
+/**
+ * Brand-themed interactive map (MapLibre GL + OpenFreeMap vector tiles — free, no API key,
+ * commercial use allowed). Replaces the stock Google embed so the map matches the site:
+ * navy sea, bronze land, gold roads and a gold QR pin.
+ *
+ * The library (~230 KB gz) is only downloaded when the map scrolls near the viewport.
+ */
+import markGoldUrl from '@/assets/brand/mark-gold.svg?url';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { site } from '@/config/site';
+import { ui } from '@/i18n/ui';
+import type { Lang } from '@/i18n';
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+const { lang, class: className } = Astro.props;
+
+const t = {
+  open: { ar: 'افتح في خرائط جوجل', en: 'Open in Google Maps' },
+  loading: { ar: 'جارٍ تحميل الخريطة…', en: 'Loading map…' },
+  gestureMobile: { ar: 'استخدم إصبعين لتحريك الخريطة', en: 'Use two fingers to move the map' },
+  gestureDesktop: { ar: 'استخدم Ctrl + التمرير لتكبير الخريطة', en: 'Use Ctrl + scroll to zoom the map' },
+  gestureMac: { ar: 'استخدم ⌘ + التمرير لتكبير الخريطة', en: 'Use ⌘ + scroll to zoom the map' },
+};
+---
+
+<div
+  class:list={['tmap', className]}
+  data-themed-map
+  data-lat={site.geo.lat}
+  data-lng={site.geo.lng}
+  data-lang={lang}
+  data-mark={markGoldUrl}
+  data-rtl="/vendor/mapbox-gl-rtl-text.js"
+  data-worker={workerUrl}
+  data-name={site.legalName}
+  data-directions={site.maps.directions}
+  data-g-mobile={t.gestureMobile[lang]}
+  data-g-desktop={t.gestureDesktop[lang]}
+  data-g-mac={t.gestureMac[lang]}
+  role="region"
+  aria-label={ui.contact.mapTitle[lang]}
+>
+  <div class="tmap-canvas" data-canvas></div>
+  <span class="tmap-loading" data-loading>{t.loading[lang]}</span>
+  <a class="tmap-open" href={site.maps.directions} target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
+    </svg>
+    {t.open[lang]}
+  </a>
+  <slot />
+</div>
+
+<script>
+  // Brand palette for the map (bronze night with navy water and gold streets)
+  const C = {
+    land: '#efe4cf',
+    landAlt: '#e8dbc2',
+    park: '#dcdcb4',
+    water: '#a9b8de',
+    building: '#e0d0b1',
+    buildingLine: '#cdb88f',
+    minor: '#fffaf0',
+    major: '#e6c27a',
+    motorway: '#d1a24c',
+    casing: '#d9c5a0',
+    rail: '#bfa77c',
+    text: '#4a3a22',
+    textMuted: '#7a6440',
+    halo: '#f7efdf',
+    waterText: '#34488a',
+  };
+
+  type Layer = Record<string, any>;
+
+  function themeLayer(l: Layer, lang: string) {
+    const id: string = l.id;
+    const p = (l.paint ??= {});
+
+    if (l.type === 'background') p['background-color'] = C.land;
+    else if (id === 'water') p['fill-color'] = C.water;
+    else if (id === 'waterway') p['line-color'] = C.water;
+    else if (id === 'park' || id.startsWith('landcover')) {
+      p['fill-color'] = C.park;
+      p['fill-opacity'] = 0.7;
+    } else if (id.startsWith('landuse')) p['fill-color'] = C.landAlt;
+    else if (id === 'building') {
+      p['fill-color'] = C.building;
+      p['fill-outline-color'] = C.buildingLine;
+    } else if (id.startsWith('aeroway') || id === 'road_area_pier') {
+      if (l.type === 'fill') p['fill-color'] = C.landAlt;
+      else p['line-color'] = C.minor;
+    } else if (l.type !== 'line') {
+      // symbol (label) layers are coloured below
+    } else if (id.includes('casing')) p['line-color'] = C.casing;
+    else if (id.includes('motorway')) p['line-color'] = C.motorway;
+    else if (id.includes('major')) p['line-color'] = C.major;
+    else if (id.includes('minor') || id.includes('path') || id === 'road_pier') p['line-color'] = C.minor;
+    else if (id.startsWith('railway')) p['line-color'] = C.rail;
+    else if (id.startsWith('boundary')) p['line-color'] = C.rail;
+
+    if (l.type === 'symbol') {
+      const isWater = id.startsWith('water');
+      p['text-color'] = isWater ? C.waterText : id.startsWith('highway') ? C.textMuted : C.text;
+      p['text-halo-color'] = C.halo;
+      p['text-halo-width'] = 1.4;
+      // Labels follow the page language instead of the default "Latin + local" pair
+      if (l.layout?.['text-field'] && !id.includes('shield')) {
+        l.layout['text-field'] =
+          lang === 'ar'
+            ? ['coalesce', ['get', 'name:ar'], ['get', 'name:nonlatin'], ['get', 'name']]
+            : ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+      }
+      if (id.includes('shield') || id === 'airport') l.layout.visibility = 'none';
+    }
+    return l;
+  }
+
+  async function mount(el: HTMLElement) {
+    const d = el.dataset;
+    const lat = Number(d.lat);
+    const lng = Number(d.lng);
+    const lang = d.lang ?? 'en';
+    const canvas = el.querySelector<HTMLElement>('[data-canvas]')!;
+
+    try {
+      const [mod, style] = await Promise.all([
+        import('maplibre-gl'),
+        fetch('https://tiles.openfreemap.org/styles/positron').then((r) => r.json()),
+        import('maplibre-gl/dist/maplibre-gl.css'),
+      ]);
+
+      // maplibre-gl ships UMD: the namespace is on .default in builds but not always in dev
+      const maplibregl = ((mod as any).default ?? mod) as typeof import('maplibre-gl');
+
+      // Bundling moves the library, so tell it where its (self-contained) worker file ended up
+      maplibregl.setWorkerUrl(new URL(d.worker!, location.href).href);
+
+      if (lang === 'ar' && maplibregl.getRTLTextPluginStatus() === 'unavailable') {
+        maplibregl.setRTLTextPlugin(new URL(d.rtl!, location.href).href, true);
+      }
+
+      style.layers = style.layers.map((l: Layer) => themeLayer(l, lang));
+
+      const map = new maplibregl.Map({
+        container: canvas,
+        style,
+        center: [lng, lat],
+        zoom: 15.6,
+        minZoom: 11,
+        maxZoom: 18.5,
+        attributionControl: false,
+        cooperativeGestures: true,
+        dragRotate: false,
+        pitchWithRotate: false,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': d.gDesktop,
+          'CooperativeGesturesHandler.MacHelpText': d.gMac,
+          'CooperativeGesturesHandler.MobileHelpText': d.gMobile,
+        },
+      });
+      map.touchZoomRotate.disableRotation();
+      const rtl = lang === 'ar';
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), rtl ? 'top-left' : 'top-right');
+      // Credits sit in the corner opposite the "Open in Google Maps" button
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), rtl ? 'bottom-left' : 'bottom-right');
+
+      // Gold QR pin with a soft pulse
+      const pin = document.createElement('a');
+      pin.className = 'tmap-pin';
+      pin.href = d.directions!;
+      pin.target = '_blank';
+      pin.rel = 'noopener';
+      pin.setAttribute('aria-label', d.name!);
+      pin.innerHTML = `<span class="tmap-pulse"></span><span class="tmap-head"><img src="${d.mark}" alt="" width="26" height="26"></span><span class="tmap-tag">${d.name}</span>`;
+      new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
+
+      map.once('load', () => {
+        // Nudge the view so the pin sits a little low, clear of the chips at the top
+        map.panBy([0, -45], { duration: 0 });
+        // Start with credits collapsed to the (i) button
+        el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+        el.classList.add('is-ready');
+      });
+    } catch (err) {
+      console.error('[ThemedMap]', err);
+      // Network or WebGL failure: keep the themed placeholder; the "Open in Google Maps" link still works
+      el.classList.add('is-failed');
+    }
+  }
+
+  const maps = document.querySelectorAll<HTMLElement>('[data-themed-map]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          mount(e.target as HTMLElement);
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    maps.forEach((m) => io.observe(m));
+  } else {
+    maps.forEach(mount);
+  }
+</script>
+
+<style>
+  .tmap {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      repeating-linear-gradient(35deg, rgb(212 167 82 / 6%) 0 1px, transparent 1px 38px),
+      repeating-linear-gradient(-55deg, rgb(212 167 82 / 6%) 0 1px, transparent 1px 52px),
+      #efe4cf;
+  }
+
+  .tmap-canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .tmap.is-ready .tmap-canvas {
+    opacity: 1;
+  }
+
+  /* Gold vignette over the map edges */
+  .tmap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow: inset 0 0 60px rgb(120 90 40 / 18%);
+  }
+
+  .tmap-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    color: #8a7448;
+    transition: opacity 0.4s;
+  }
+
+  .tmap.is-ready .tmap-loading,
+  .tmap.is-failed .tmap-loading {
+    opacity: 0;
+  }
+
+  .tmap-open {
+    position: absolute;
+    z-index: 2;
+    bottom: 16px;
+    inset-inline-start: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #1d1404;
+    background: linear-gradient(135deg, #f1d58e, #c99a45);
+    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 60%);
+    transition: transform 0.3s;
+  }
+
+  .tmap-open:hover {
+    transform: translateY(-2px);
+  }
+
+  /* ---- Marker (created in JS, so styles are global) ---- */
+  .tmap :global(.tmap-pin) {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    cursor: pointer;
+  }
+
+  .tmap :global(.tmap-head) {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50% 50% 50% 0;
+    rotate: -45deg;
+    background: linear-gradient(135deg, #fff3d1, #d6ad5a 55%, #9c6f2a);
+    box-shadow:
+      0 0 0 3px rgb(20 14 6 / 70%),
+      0 14px 24px -6px rgb(0 0 0 / 70%);
+    margin-bottom: 8px;
+  }
+
+  .tmap :global(.tmap-head img) {
+    rotate: 45deg;
+    filter: brightness(0.35) sepia(1) hue-rotate(-10deg);
+  }
+
+  .tmap :global(.tmap-pulse) {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 18px;
+    height: 8px;
+    translate: -50% 50%;
+    border-radius: 50%;
+    background: rgb(241 213 142 / 70%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tmap :global(.tmap-pulse) {
+      animation: tmap-pulse 2.2s ease-out infinite;
+    }
+  }
+
+  @keyframes tmap-pulse {
+    from {
+      box-shadow: 0 0 0 0 rgb(241 213 142 / 55%);
+    }
+    to {
+      box-shadow: 0 0 0 26px rgb(241 213 142 / 0%);
+    }
+  }
+
+  .tmap :global(.tmap-tag) {
+    position: absolute;
+    bottom: 64px;
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #1d1404;
+    background: #fbf3e2;
+    box-shadow: 0 8px 18px -8px rgb(0 0 0 / 60%);
+  }
+
+  /* ---- MapLibre chrome in brand colours ---- */
+  .tmap :global(.maplibregl-map) {
+    font-family: inherit;
+  }
+
+  .tmap :global(.maplibregl-ctrl-group) {
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgb(251 243 226 / 92%);
+    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 60%);
+  }
+
+  .tmap :global(.maplibregl-ctrl-group button + button) {
+    border-top-color: rgb(120 90 40 / 25%);
+  }
+
+  .tmap :global(.maplibregl-ctrl-attrib) {
+    font-size: 10px;
+    background: rgb(251 243 226 / 80%);
+  }
+
+  .tmap :global(.maplibregl-cooperative-gesture-screen) {
+    background: rgb(20 14 6 / 70%);
+    color: #fbf3e2;
+    font-family: inherit;
+  }
+</style>
