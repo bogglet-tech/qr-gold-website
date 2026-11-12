@@ -127,7 +127,7 @@ const cards: { icon: IconName; label: string; value: string; href?: string; ltr?
       root.classList.toggle('is-open', open);
     };
 
-    toggle.addEventListener('click', () => set(panel.hidden));
+    toggle.addEventListener('click', () => set(Boolean(panel.hidden)));
     close.addEventListener('click', () => {
       set(false);
       toggle.focus();

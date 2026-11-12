@@ -158,9 +158,9 @@ const t = {
         dragRotate: false,
         pitchWithRotate: false,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': d.gDesktop,
-          'CooperativeGesturesHandler.MacHelpText': d.gMac,
-          'CooperativeGesturesHandler.MobileHelpText': d.gMobile,
+          'CooperativeGesturesHandler.WindowsHelpText': d.gDesktop ?? '',
+          'CooperativeGesturesHandler.MacHelpText': d.gMac ?? '',
+          'CooperativeGesturesHandler.MobileHelpText': d.gMobile ?? '',
         },
       });
       map.touchZoomRotate.disableRotation();
