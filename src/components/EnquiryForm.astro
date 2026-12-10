@@ -448,6 +448,9 @@ const messages = {
 </style>
 
 <script>
+  import '@/scripts/themed-select';
+  import { onPage } from '@/scripts/page';
+
   type Msg = Record<string, string>;
 
   const buildWaText = (form: HTMLFormElement, msg: Msg) => {
@@ -470,95 +473,104 @@ const messages = {
   const selectProduct = (form: HTMLFormElement, slug: string | null) => {
     const select = form.querySelector<HTMLSelectElement>('[data-product-select]');
     if (!select || !slug) return;
-    if ([...select.options].some((o) => o.value === slug)) select.value = slug;
+    if ([...select.options].some((o) => o.value === slug)) {
+      select.value = slug;
+      select.dispatchEvent(new Event('change', { bubbles: true })); // refresh the themed dropdown
+    }
   };
 
-  document.querySelectorAll<HTMLFormElement>('form[data-enquiry]').forEach((form) => {
-    const msg: Msg = JSON.parse(form.dataset.msg || '{}');
-    const wa = form.dataset.wa || '';
-    const key = form.dataset.key || '';
-    const root = form.closest<HTMLElement>('.enquiry')!;
-    const errorEl = form.querySelector<HTMLElement>('[data-error]')!;
-    const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
-    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
-    const success = root.querySelector<HTMLElement>('[data-success]')!;
-    const successWa = root.querySelector<HTMLAnchorElement>('[data-success-wa]')!;
+  onPage((signal) => {
+    document.querySelectorAll<HTMLFormElement>('form[data-enquiry]').forEach((form) => {
+      const msg: Msg = JSON.parse(form.dataset.msg || '{}');
+      const wa = form.dataset.wa || '';
+      const key = form.dataset.key || '';
+      const root = form.closest<HTMLElement>('.enquiry')!;
+      const errorEl = form.querySelector<HTMLElement>('[data-error]')!;
+      const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+      const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+      const success = root.querySelector<HTMLElement>('[data-success]')!;
+      const successWa = root.querySelector<HTMLAnchorElement>('[data-success-wa]')!;
 
-    // Pre-select a product passed in the URL (?product=pamp-100g)
-    selectProduct(form, new URLSearchParams(location.search).get('product'));
+      // Pre-select a product passed in the URL (?product=pamp-100g)
+      selectProduct(form, new URLSearchParams(location.search).get('product'));
 
-    const showError = (text: string) => {
-      errorEl.textContent = text;
-      errorEl.hidden = !text;
-    };
+      const showError = (text: string) => {
+        errorEl.textContent = text;
+        errorEl.hidden = !text;
+      };
 
-    const validate = () => {
-      const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
-      const phone = (form.elements.namedItem('phone') as HTMLInputElement).value.trim();
-      if (!name || !phone) return msg.required;
-      if (phone.replace(/\D/g, '').length < 8) return msg.invalidPhone;
-      return '';
-    };
+      const validate = () => {
+        const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
+        const phone = (form.elements.namedItem('phone') as HTMLInputElement).value.trim();
+        if (!name || !phone) return msg.required;
+        if (phone.replace(/\D/g, '').length < 8) return msg.invalidPhone;
+        return '';
+      };
 
-    form.querySelector('[data-wa-send]')?.addEventListener('click', () => {
-      window.open(waUrl(wa, buildWaText(form, msg)), '_blank', 'noopener');
+      form.querySelector('[data-wa-send]')?.addEventListener('click', () => {
+        window.open(waUrl(wa, buildWaText(form, msg)), '_blank', 'noopener');
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const problem = validate();
+        showError(problem);
+        if (problem) return;
+
+        const text = buildWaText(form, msg);
+
+        // No email endpoint configured — hand the enquiry to WhatsApp so it is never lost.
+        if (!key) {
+          window.open(waUrl(wa, text), '_blank', 'noopener');
+          return;
+        }
+
+        const original = submitLabel.textContent;
+        submitBtn.setAttribute('aria-busy', 'true');
+        submitLabel.textContent = msg.sending;
+
+        try {
+          const data = Object.fromEntries(new FormData(form));
+          const select = form.querySelector<HTMLSelectElement>('[data-product-select]');
+          if (select?.value) data.product = select.selectedOptions[0]?.textContent?.trim() || select.value;
+          data.page = location.href;
+
+          const res = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(data),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.success) throw new Error(json.message || 'Request failed');
+
+          successWa.href = waUrl(wa, text);
+          form.hidden = true;
+          root.querySelector<HTMLElement>('.enquiry-head')!.hidden = true;
+          success.hidden = false;
+          success.focus();
+        } catch {
+          showError(msg.error);
+        } finally {
+          submitBtn.removeAttribute('aria-busy');
+          submitLabel.textContent = original;
+        }
+      });
     });
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const problem = validate();
-      showError(problem);
-      if (problem) return;
-
-      const text = buildWaText(form, msg);
-
-      // No email endpoint configured — hand the enquiry to WhatsApp so it is never lost.
-      if (!key) {
-        window.open(waUrl(wa, text), '_blank', 'noopener');
-        return;
-      }
-
-      const original = submitLabel.textContent;
-      submitBtn.setAttribute('aria-busy', 'true');
-      submitLabel.textContent = msg.sending;
-
-      try {
-        const data = Object.fromEntries(new FormData(form));
-        const select = form.querySelector<HTMLSelectElement>('[data-product-select]');
-        if (select?.value) data.product = select.selectedOptions[0]?.textContent?.trim() || select.value;
-        data.page = location.href;
-
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(data),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) throw new Error(json.message || 'Request failed');
-
-        successWa.href = waUrl(wa, text);
-        form.hidden = true;
-        root.querySelector<HTMLElement>('.enquiry-head')!.hidden = true;
-        success.hidden = false;
-        success.focus();
-      } catch {
-        showError(msg.error);
-      } finally {
-        submitBtn.removeAttribute('aria-busy');
-        submitLabel.textContent = original;
-      }
-    });
-  });
-
-  // "Enquire" buttons on product cards: jump to the on-page form with the product selected.
-  document.addEventListener('click', (e) => {
-    const trigger = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-enquire]');
-    if (!trigger) return;
-    const form = document.querySelector<HTMLFormElement>('#enquiry form[data-enquiry]');
-    if (!form) return; // no form on this page — follow the link to the contact page
-    e.preventDefault();
-    selectProduct(form, trigger.dataset.enquire || null);
-    document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    window.setTimeout(() => (form.elements.namedItem('name') as HTMLInputElement | null)?.focus({ preventScroll: true }), 500);
+    // "Enquire" buttons on product cards: jump to the on-page form with the product selected.
+    document.addEventListener(
+      'click',
+      (e) => {
+        const trigger = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-enquire]');
+        if (!trigger) return;
+        const form = document.querySelector<HTMLFormElement>('#enquiry form[data-enquiry]');
+        if (!form) return; // no form on this page — follow the link to the contact page
+        e.preventDefault();
+        selectProduct(form, trigger.dataset.enquire || null);
+        document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setTimeout(() => (form.elements.namedItem('name') as HTMLInputElement | null)?.focus({ preventScroll: true }), 500);
+      },
+      { signal },
+    );
   });
 </script>

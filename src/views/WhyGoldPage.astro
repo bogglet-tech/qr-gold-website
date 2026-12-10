@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
-import ProductArt from '@/components/ProductArt.astro';
+import { Image } from 'astro:assets';
+import whyHero from '@/assets/hero/why-gold.png';
 import ProductVisual from '@/components/ProductVisual.astro';
-import { getCategory } from '@/data/products';
+import { getProduct } from '@/data/products';
+import heroKilo from '@/assets/hero/kilo-bars.png';
 import SectionHead from '@/components/SectionHead.astro';
 import PointsGrid from '@/components/PointsGrid.astro';
 import Faq from '@/components/Faq.astro';
@@ -38,6 +40,7 @@ const t = {
     {
       art: 'pamp' as const,
       label: '10 g',
+      slug: 'pamp-10g',
       t: { ar: 'للادخار المنتظم والهدايا', en: 'For regular saving & gifts' },
       d: { ar: 'سبائك بامب 2.5 – 20 غرام', en: 'PAMP bars 2.5g – 20g' },
       href: '/products/pamp/',
@@ -45,6 +48,7 @@ const t = {
     {
       art: 'pamp' as const,
       label: '100 g',
+      slug: 'pamp-100g',
       t: { ar: 'لبناء محفظة استثمارية', en: 'For building a portfolio' },
       d: { ar: 'بامب 1 أونصة، 50 و100 غرام، أو سبيكة التولة', en: 'PAMP 1oz, 50g & 100g, or the TT bar' },
       href: '/products/pamp/',
@@ -67,10 +71,7 @@ const t = {
       <Icon name="arrow" size={18} flip />
     </a>
     <div slot="visual" class="why-visual" aria-hidden="true">
-      <ProductArt kind="bar" label="100 g" class="wv-a" />
-      <ProductArt kind="tt" label="10 TOLA" class="wv-b" />
-      <ProductArt kind="coin" label="1 OZ" class="wv-c" />
-      <div class="plinth wv-plinth"></div>
+      <Image src={whyHero} alt="" widths={[480, 792]} sizes="(max-width: 960px) 90vw, 560px" loading="eager" />
     </div>
   </PageHero>
 
@@ -89,7 +90,7 @@ const t = {
             <li class="reveal">
               <a href={path(lang, g.href)}>
                 <div class="g-art">
-                  <ProductVisual kind={g.art} label={g.label} image={g.art === 'kilo' ? getCategory('1-kilo-bar')?.image : undefined} sizes="84px" widths={[168]} />
+                  <ProductVisual kind={g.art} label={g.label} cutout={g.slug ? getProduct(g.slug)?.cutout : heroKilo} sizes="96px" widths={[96, 192]} />
                 </div>
                 <div>
                   <h3>{g.t[lang]}</h3>
@@ -117,42 +118,19 @@ const t = {
 <style>
   .why-visual {
     position: relative;
-    max-width: 520px;
-    aspect-ratio: 1.1;
+    max-width: 560px;
     margin-inline: auto;
   }
 
-  .why-visual :global(svg) {
-    position: absolute;
-    filter: drop-shadow(0 22px 26px rgb(60 40 10 / 30%));
-  }
-
-  .why-visual :global(.wv-a) {
-    width: 48%;
-    inset-inline-start: 8%;
-    top: 0;
-    transform: rotate(-6deg);
-  }
-
-  .why-visual :global(.wv-b) {
-    width: 44%;
-    inset-inline-start: 38%;
-    top: 6%;
-    transform: rotate(6deg);
-  }
-
-  .why-visual :global(.wv-c) {
-    width: 40%;
-    inset-inline-end: 0;
-    bottom: 6%;
-    z-index: 2;
-  }
-
-  .wv-plinth {
-    position: absolute;
-    inset-inline: 4%;
-    bottom: 0;
-    height: 56px;
+  .why-visual :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 792 / 752;
+    object-fit: contain;
+    filter: drop-shadow(0 18px 22px rgb(60 40 10 / 22%));
+    /* soften the cut edges of the glow and chart lines */
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 94%, transparent);
   }
 
   .guide {
@@ -196,6 +174,13 @@ const t = {
   .g-art :global(.pv-photo) {
     position: absolute;
     inset: 0;
+  }
+
+  .g-art :global(.pv-cut) {
+    position: absolute;
+    inset: 0;
+    padding: 8% 10%;
+    box-sizing: border-box;
   }
 
   .guide h3 {

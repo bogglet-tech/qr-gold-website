@@ -1,8 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import EnquiryForm from '@/components/EnquiryForm.astro';
-import ProductArt from '@/components/ProductArt.astro';
+import { Image } from 'astro:assets';
 import ProductVisual from '@/components/ProductVisual.astro';
+import heroPamp from '@/assets/hero/pamp.png';
+import heroKilo from '@/assets/hero/kilo-bars.png';
+import heroCoins from '@/assets/hero/coins.png';
 import Faq from '@/components/Faq.astro';
 import Icon from '@/components/Icon.astro';
 import LegacySection from '@/components/LegacySection.astro';
@@ -58,7 +61,7 @@ const t = {
   discover: { ar: 'اكتشف', en: 'Discover' },
   pampKicker: { ar: 'سويسري · معتمد LBMA', en: 'Swiss · LBMA accredited' },
   bigKicker: { ar: 'للمستثمر الجاد', en: 'For serious investors' },
-  pampChips: ['2.5 g', '10 g', '20 g', '1 oz', '50 g', '100 g'],
+  pampChips: ['2.5 g', '5 g', '10 g', '20 g', '1 oz', '50 g', '100 g'],
   bigChips: ['TT · 116.64 g', '1 kg'],
   visitKicker: { ar: 'متجرنا في الدوحة', en: 'Our Doha shop' },
   metro: { ar: 'مترو سوق واقف', en: 'Souq Waqif Metro' },
@@ -121,24 +124,19 @@ const motes = [
       </div>
 
       <div class="stage" data-stage aria-hidden="true">
+        <span class="stage-glow"></span>
+        <span class="stage-spot"></span>
+        <div class="side side--bars">
+          <Image src={heroKilo} alt="" widths={[320, 560, 760]} sizes="(max-width: 700px) 42vw, 250px" loading="eager" />
+        </div>
+        <div class="side side--coins">
+          <Image src={heroCoins} alt="" widths={[320, 560, 800]} sizes="(max-width: 700px) 44vw, 270px" loading="eager" />
+        </div>
         <div class="assay-wrap">
           <div class="assay" data-assay>
-            <div class="assay-bar">
-              <span class="eng-sm">SUISSE</span>
-              <span class="eng-lg">100 g</span>
-              <span class="eng-md">FINE GOLD</span>
-              <span class="eng-md eng-b">999.9</span>
-              <span class="sheen"></span>
-            </div>
-            <div class="assay-foot">
-              <span class="pamp-mark">PAMP</span>
-              <span class="pamp-sub">SWISS MADE</span>
-            </div>
-            <span class="sheen sheen--card"></span>
+            <Image src={heroPamp} alt="" widths={[280, 480, 640]} sizes="(max-width: 700px) 38vw, 240px" loading="eager" />
           </div>
         </div>
-        <div class="side side--bar"><ProductArt kind="bar" label="50 g" shadow={false} /></div>
-        <div class="side side--coin"><ProductArt kind="coin" label="1 OZ" shadow={false} /></div>
         <div class="plinth-top"></div>
         <div class="plinth-face"></div>
       </div>
@@ -168,7 +166,9 @@ const motes = [
           <span class="banner-index ltr">01</span>
           <span class="banner-kicker">{t.pampKicker[lang]}</span>
         </span>
-        <span class="banner-art"><ProductArt kind="pamp" label="100 g" shadow={false} /></span>
+        <span class="banner-art">
+          <Image src={heroPamp} alt="" widths={[300, 520]} sizes="(max-width: 900px) 60vw, 280px" loading="lazy" />
+        </span>
         <span class="banner-copy">
           <span class="banner-title">{t.pampBanner[lang]}</span>
           <span class="banner-sub">{t.pampBannerSub[lang]}</span>
@@ -198,6 +198,8 @@ const motes = [
 
   <!-- ============ PAMP WEIGHTS ROW (weight-scale carousel) ============ -->
   <section class="weights-sec" aria-labelledby="weights-title" data-wcarousel>
+    <div class="wpin-run" data-wrun>
+    <div class="wpin" data-wpin>
     <div class="container">
       <div class="row-head">
         <h2 id="weights-title" class="row-title">{t.weightsTitle[lang]}</h2>
@@ -223,7 +225,7 @@ const motes = [
         pampAsc.map((p) => (
           <li class="wcard">
             <a class="wcard-art" href={path(lang, `/products/${p.slug}/`)} tabindex="-1" aria-hidden="true" draggable="false">
-              <ProductArt kind="pamp" label={p.artLabel} shadow={false} />
+              <ProductVisual kind="pamp" label={p.artLabel} cutout={p.cutout} sizes="260px" widths={[260, 520]} loading="eager" />
             </a>
             <h3>
               <a href={path(lang, `/products/${p.slug}/`)} draggable="false">
@@ -259,6 +261,8 @@ const motes = [
         }
         </ol>
       </div>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -403,16 +407,20 @@ const motes = [
   </section>
 
   <script>
+    import { onPage } from '@/scripts/page';
+
     // Live "open now" badge. Shop hours are 10:00–22:00 Doha time (UTC+3, no DST) — keep in sync with site.hours.
-    const el = document.querySelector<HTMLElement>('[data-open-status]');
-    if (el) {
-      const now = new Date();
-      const h = (now.getUTCHours() + 3) % 24 + now.getUTCMinutes() / 60;
-      const open = h >= 10 && h < 22;
-      el.textContent = (open ? el.dataset.open : el.dataset.closed) ?? '';
-      el.classList.toggle('is-open', open);
-      el.hidden = false;
-    }
+    onPage(() => {
+      const el = document.querySelector<HTMLElement>('[data-open-status]');
+      if (el) {
+        const now = new Date();
+        const h = ((now.getUTCHours() + 3) % 24) + now.getUTCMinutes() / 60;
+        const open = h >= 10 && h < 22;
+        el.textContent = (open ? el.dataset.open : el.dataset.closed) ?? '';
+        el.classList.toggle('is-open', open);
+        el.hidden = false;
+      }
+    });
   </script>
 
   <!-- ============ FAQ ============ -->
@@ -544,163 +552,115 @@ const motes = [
     color: #c3c6d4;
   }
 
-  /* --- Stage --- */
+  /* --- Stage: product photos standing on the plinth ---
+     PAMP is the centre piece (largest, lit by its own spot, in front); the bars and the coins flank it,
+     tucked slightly behind. Everything is sized in cqw (1% of the stage width) so it scales as one piece. */
   .stage {
     position: relative;
-    width: min(100%, 620px);
-    height: clamp(270px, 24vw, 320px);
-    margin-top: clamp(16px, 2.2vw, 30px);    isolation: isolate;
+    container-type: inline-size;
+    width: min(100%, 560px);
+    aspect-ratio: 700 / 482;
+    margin-top: clamp(16px, 2.2vw, 30px);
+    isolation: isolate;
+  }
+
+  .stage-glow {
+    position: absolute;
+    left: 50%;
+    bottom: 6cqw;
+    z-index: -2;
+    width: 84cqw;
+    height: 50cqw;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 214 140 / 22%), transparent);
+  }
+
+  /* A tighter, brighter pool of light right behind the PAMP card */
+  .stage-spot {
+    position: absolute;
+    left: 50%;
+    bottom: 9cqw;
+    z-index: 1;
+    width: 52cqw;
+    height: 62cqw;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 160 / 46%), rgb(255 214 140 / 14%) 60%, transparent);
+  }
+
+  .stage :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .assay-wrap,
+  .side {
+    position: absolute;
+  }
+
+  /* Contact shadow where each piece meets the table */
+  .assay-wrap::after,
+  .side::after {
+    content: '';
+    position: absolute;
+    inset-inline: 2%;
+    bottom: -1.7cqw;
+    z-index: -1;
+    height: 4.4cqw;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(18 10 2 / 72%), rgb(18 10 2 / 30%) 60%, transparent);
+    filter: blur(2px);
   }
 
   .assay-wrap {
-    position: absolute;
     left: 50%;
-    bottom: 54px;
-    width: clamp(140px, 13vw, 176px);
+    bottom: 5.5cqw;
+    z-index: 3;
+    width: 38.5cqw;
     transform: translateX(-50%);
     perspective: 1100px;
-    container-type: inline-size;
-    z-index: 2;
   }
 
   .assay {
-    position: relative;
-    aspect-ratio: 0.62;
-    border-radius: 7cqi;
-    background:
-      repeating-radial-gradient(circle at 85% 12%, rgb(226 194 122 / 16%) 0 1px, transparent 1px 7px),
-      repeating-radial-gradient(circle at 8% 96%, rgb(226 194 122 / 12%) 0 1px, transparent 1px 9px),
-      linear-gradient(150deg, #20377a 0%, #142866 55%, #0a1638 100%);
-    box-shadow:
-      0 0 0 1px rgb(226 194 122 / 30%),
-      0 30px 50px -18px rgb(0 0 0 / 70%),
-      0 0 60px rgb(255 214 140 / 18%);
     transform: rotateX(var(--rx)) rotateY(var(--ry));
     transition: transform 0.6s var(--ease);
   }
 
-  .assay::before {
-    content: '';
-    position: absolute;
-    inset: 3cqi;
-    border-radius: 5cqi;
-    border: 1px solid rgb(214 178 100 / 45%);
+  .assay :global(img) {
+    filter: drop-shadow(0 1.2cqw 1.2cqw rgb(0 0 0 / 60%)) drop-shadow(0 0 2.6cqw rgb(255 214 140 / 38%));
   }
 
-  .assay-bar {
-    position: absolute;
-    top: 11%;
-    inset-inline: 19%;
-    aspect-ratio: 0.6;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 1.5cqi;
-    overflow: hidden;
-    border-radius: 5cqi;
-    background: linear-gradient(135deg, #8a5c1d 0%, #d4a548 20%, #f8e3a0 40%, #d9aa4f 56%, #f5d98a 76%, #9b6a23 100%);
-    box-shadow:
-      inset 0 0 0 1.5px rgb(110 72 19 / 55%),
-      inset 0 0 0 2.4cqi rgb(255 240 200 / 18%),
-      0 1.5cqi 4cqi rgb(0 0 0 / 45%);
-    color: #75501a;
-    text-shadow: 0 1px 0 rgb(255 245 215 / 55%);
-    font-family: 'Cormorant Garamond', serif;
-    direction: ltr;
+  .side :global(img) {
+    filter: drop-shadow(0 1cqw 1cqw rgb(0 0 0 / 55%));
   }
 
-  .eng-sm {
-    font-family: Jost, sans-serif;
-    font-size: 5cqi;
-    letter-spacing: 0.25em;
+  .side--bars {
+    left: 6cqw;
+    bottom: 5.4cqw;
+    z-index: 2;
+    width: 38cqw;
   }
 
-  .eng-lg {
-    font-size: 11cqi;
-    font-weight: 700;
-    font-style: italic;
-    line-height: 1;
+  /* The coin photo is mirrored so its edge tucks in behind the PAMP card */
+  .side--coins {
+    right: 6cqw;
+    bottom: 5.9cqw;
+    z-index: 2;
+    width: 43cqw;
   }
 
-  .eng-md {
-    font-size: 6.5cqi;
-    font-style: italic;
-  }
-
-  .eng-b {
-    font-weight: 700;
-    font-style: normal;
-  }
-
-  .assay-foot {
-    position: absolute;
-    inset-inline: 0;
-    bottom: 7%;
-    display: grid;
-    justify-items: center;
-    gap: 1cqi;
-    direction: ltr;
-  }
-
-  .pamp-mark {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 15cqi;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    line-height: 1;
-    background: linear-gradient(180deg, #f6dd98, #c79a45);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .pamp-sub {
-    font-family: Jost, sans-serif;
-    font-size: 3.6cqi;
-    letter-spacing: 0.25em;
-    color: rgb(230 205 150 / 75%);
-  }
-
-  .sheen {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 70%), transparent 42%);
-    mix-blend-mode: overlay;
-  }
-
-  .sheen--card {
-    background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 20%), transparent 45%);
-    mix-blend-mode: screen;
-  }
-
-  .side {
-    position: absolute;
-    bottom: 44px;
-    z-index: 1;
-    filter: drop-shadow(0 18px 18px rgb(0 0 0 / 55%));
-  }
-
-  .side--bar {
-    inset-inline-start: 16%;
-    width: clamp(100px, 9.5vw, 128px);
-    transform: rotate(-9deg);
-  }
-
-  .side--coin {
-    inset-inline-end: 14%;
-    width: clamp(100px, 9.5vw, 128px);
-    bottom: 34px;
-    z-index: 3;
+  .side--coins :global(img) {
+    transform: scaleX(-1);
   }
 
   .plinth-top {
     position: absolute;
-    left: 8%;
-    right: 8%;
-    bottom: 26px;
-    height: 46px;
+    left: 2%;
+    right: 2%;
+    bottom: 3.5cqw;
+    height: 6.5cqw;
     border-radius: 50%;
     background:
       radial-gradient(60% 80% at 50% 40%, #fffaf0, #e9dbc2 70%),
@@ -710,13 +670,13 @@ const motes = [
 
   .plinth-face {
     position: absolute;
-    left: 8%;
-    right: 8%;
+    left: 2%;
+    right: 2%;
     bottom: 0;
-    height: 50px;
-    border-radius: 0 0 50% 50% / 0 0 22px 22px;
-    background: linear-gradient(180deg, #d9c6a3, #b39b72);
     z-index: -1;
+    height: 7cqw;
+    border-radius: 0 0 50% 50% / 0 0 3cqw 3cqw;
+    background: linear-gradient(180deg, #d9c6a3, #b39b72);
   }
 
   /* Enquiry strip sits on the stage edge */
@@ -724,7 +684,7 @@ const motes = [
     position: relative;
     z-index: 4;
     width: 100%;
-    margin-top: -24px;
+    margin-top: -8px;
     text-align: start;
     background: rgb(255 252 245 / 94%);
   }
@@ -861,15 +821,16 @@ const motes = [
     inset-inline-end: 6%;
     width: 44%;
     height: 56%;
-    display: grid;
-    place-items: center;
+    display: block;
     z-index: -1;
     transition: transform 0.9s var(--ease);
   }
 
-  .banner-art :global(svg) {
+  .banner-art :global(img) {
+    display: block;
     width: 100%;
-    max-height: 100%;
+    height: 100%;
+    object-fit: contain;
     filter: drop-shadow(0 34px 34px rgb(0 0 0 / 45%));
   }
 
@@ -917,8 +878,8 @@ const motes = [
 
   .banner-chips {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: clamp(3px, 0.5vw, 6px);
     margin-top: 8px;
   }
 
@@ -927,7 +888,9 @@ const motes = [
   }
 
   .banner-chips span {
-    padding: 5px 11px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 5px clamp(6px, 0.9vw, 11px);
     border-radius: 999px;
     font-size: 0.78rem;
     letter-spacing: 0.04em;
@@ -1125,9 +1088,24 @@ const motes = [
 
   .wcard-art {
     display: block;
-    padding: 10px 18px;
+    /* Fixed frame so every weight card is the same height */
+    position: relative;
+    aspect-ratio: 1 / 1.08;
+    padding: 0;
     border-radius: 16px;
     background: radial-gradient(70% 70% at 50% 45%, #fff6e2, #f1e4cc);
+  }
+
+  .wcard-art :global(.pv-cut) {
+    position: absolute;
+    inset: 0;
+    padding: 7% 0 6%;
+    box-sizing: border-box;
+    transition: transform 0.6s var(--ease);
+  }
+
+  .wcard:hover .wcard-art :global(.pv-cut) {
+    transform: translateY(-4px) scale(1.03);
   }
 
   .wcard-art :global(svg) {
@@ -1187,7 +1165,9 @@ const motes = [
   .wscale-list {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    /* One row, however many weights there are */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .wscale-band {
@@ -1244,8 +1224,63 @@ const motes = [
     outline-offset: 3px;
   }
 
-  /* ================= STATEMENT ================= */
-  .statement {
+  /* Pinned mode (class added by script): the section holds still while page scroll slides the cards sideways,
+     then releases so the page carries on down once the last weight has been seen */
+  .weights-sec.is-pinned .wpin {
+    position: sticky;
+    top: var(--wpin-top, 96px);
+  }
+
+  .weights-sec.is-pinned .weights {
+    overflow-x: hidden;
+    scroll-snap-type: none;
+    cursor: default;
+  }
+
+  /* The script slides the cards with --wx (own compositor layers = no repaint while scrolling) */
+  .weights-sec.is-pinned .weights > * {
+    transform: translate3d(var(--wx, 0px), 0, 0);
+    will-change: transform;
+    transition: box-shadow 0.4s var(--ease); /* no transform transition: the script eases the movement itself */
+  }
+
+  .weights-sec.is-pinned .weights > *:hover {
+    transform: translate3d(var(--wx, 0px), -4px, 0);
+  }
+
+  /* Compact on short screens so the whole block stays in view while pinned */
+  .weights-sec.is-pinned .row-head {
+    margin-block-end: clamp(12px, 3vh, 40px);
+  }
+
+  .weights-sec.is-pinned .row-title {
+    font-size: clamp(1.9rem, min(4.4vw, 8vh), 3.8rem);
+  }
+
+  :lang(ar) .weights-sec.is-pinned .row-title {
+    font-size: clamp(1.7rem, min(3.6vw, 7vh), 3rem);
+  }
+
+  .weights-sec.is-pinned .wcard-art {
+    aspect-ratio: auto;
+    height: clamp(150px, 34vh, 281px);
+  }
+
+  @media (max-width: 640px) {
+    .weights-sec.is-pinned .wcard-art {
+      height: clamp(140px, 29vh, 250px);
+    }
+  }
+
+  .weights-sec.is-pinned .weights {
+    padding-block-end: clamp(8px, 2vh, 24px);
+  }
+
+  .weights-sec.is-pinned .wscale {
+    margin-top: clamp(4px, 1.5vh, 14px);
+  }
+
+  /* ================= STATEMENT ================= */  .statement {
     position: relative;
     overflow: hidden;
     padding-block: clamp(80px, 11vw, 150px);
@@ -1788,37 +1823,44 @@ const motes = [
     }
 
     .stage {
-      height: 280px;
+      aspect-ratio: 1.22;
     }
 
     .assay-wrap {
-      width: 132px;
-      bottom: 46px;
+      bottom: 9cqw;
+      width: 39cqw;
     }
 
-    .side--bar {
-      inset-inline-start: 6%;
-      width: 96px;
-      bottom: 38px;
+    .side--bars {
+      left: 6cqw;
+      bottom: 8cqw;
+      width: 39cqw;
     }
 
-    .side--coin {
-      inset-inline-end: 4%;
-      width: 96px;
-      bottom: 28px;
+    .side--coins {
+      right: 6cqw;
+      bottom: 10.5cqw;
+      width: 42cqw;
+    }
+
+    .stage-spot {
+      bottom: 12cqw;
+      width: 64cqw;
+      height: 74cqw;
     }
 
     .plinth-top {
-      left: 2%;
-      right: 2%;
-      height: 36px;
-      bottom: 22px;
+      left: 0;
+      right: 0;
+      bottom: 6cqw;
+      height: 10cqw;
     }
 
     .plinth-face {
-      left: 2%;
-      right: 2%;
-      height: 40px;
+      left: 0;
+      right: 0;
+      height: 11cqw;
+      border-radius: 0 0 50% 50% / 0 0 5cqw 5cqw;
     }
 
     /* Stack art above copy on phones so the title never sits on the product */
@@ -1840,6 +1882,31 @@ const motes = [
       inset: auto;
       max-width: none;
       padding: 8px 24px 26px;
+    }
+
+    /* Phones: seven chips can't share one row inside the card, so they wrap into two tidy rows
+       and leave the corner free for the arrow button */
+    .banner-copy {
+      min-width: 0;
+    }
+
+    /* Four over three: always two even rows, whatever the phone width */
+    .banner-chips {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      max-width: min(calc(100% - 64px), 290px); /* keeps clear of the arrow button in the corner */
+      gap: 6px;
+    }
+
+    :lang(ar) .banner-chips {
+      justify-content: stretch;
+    }
+
+    .banner-chips span {
+      padding: 4px 0;
+      text-align: center;
+      font-size: 0.74rem;
+      letter-spacing: 0.02em;
     }
 
     .banner--photo {
@@ -1892,131 +1959,219 @@ const motes = [
 </style>
 
 <script>
-  // ---- PAMP weight carousel: buttons, drag-to-scroll and the weight scale ----
-  for (const root of document.querySelectorAll<HTMLElement>('[data-wcarousel]')) {
-    const track = root.querySelector<HTMLElement>('[data-wtrack]')!;
-    const cards = [...track.children] as HTMLElement[];
-    const prev = root.querySelector<HTMLButtonElement>('[data-wprev]')!;
-    const next = root.querySelector<HTMLButtonElement>('[data-wnext]')!;
-    const band = root.querySelector<HTMLElement>('[data-wband]')!;
-    const ticks = [...root.querySelectorAll<HTMLButtonElement>('[data-wgoto]')];
-    const rtl = getComputedStyle(track).direction === 'rtl';
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
+  import { onPage } from '@/scripts/page';
 
-    const step = () => cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
+  onPage((signal) => {
+    // ---- PAMP weight carousel: buttons, drag-to-scroll and the weight scale ----
+    for (const root of document.querySelectorAll<HTMLElement>('[data-wcarousel]')) {
+      const track = root.querySelector<HTMLElement>('[data-wtrack]')!;
+      const cards = [...track.children] as HTMLElement[];
+      const prev = root.querySelector<HTMLButtonElement>('[data-wprev]')!;
+      const next = root.querySelector<HTMLButtonElement>('[data-wnext]')!;
+      const band = root.querySelector<HTMLElement>('[data-wband]')!;
+      const ticks = [...root.querySelectorAll<HTMLButtonElement>('[data-wgoto]')];
+      const rtl = getComputedStyle(track).direction === 'rtl';
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
 
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      const pos = Math.abs(track.scrollLeft);
-      prev.disabled = pos <= 2;
-      next.disabled = pos >= max - 2;
+      const run = root.querySelector<HTMLElement>('[data-wrun]')!;
+      const pin = root.querySelector<HTMLElement>('[data-wpin]')!;
+      let pinned = false;
+      let dist = 0; // sideways travel in px = vertical scroll the pin lasts for
+      let pinTop = 0;
+      let lastW = 0;
+      let lastH = 0;
+      const coarse = matchMedia('(pointer: coarse)').matches;
 
-      // Which cards are (mostly) in view → highlight their ticks and stretch the band over them
-      const tr = track.getBoundingClientRect();
-      const visible = cards
-        .map((c, i) => {
-          const r = c.getBoundingClientRect();
-          const shown = Math.min(r.right, tr.right) - Math.max(r.left, tr.left);
-          return shown > r.width * 0.6 ? i : -1;
-        })
-        .filter((i) => i >= 0);
-      const first = visible[0] ?? 0;
-      const last = visible[visible.length - 1] ?? 0;
-      ticks.forEach((t, i) => t.classList.toggle('is-active', i >= first && i <= last));
-      band.style.setProperty('--band-start', `${(first / cards.length) * 100}%`);
-      band.style.setProperty('--band-size', `${((last - first + 1) / cards.length) * 100}%`);
-    };
+      const scrolled = () => Math.min(Math.max(pinTop - run.getBoundingClientRect().top, 0), dist);
 
-    const go = (dir: 1 | -1) => track.scrollBy({ left: dir * step() * (rtl ? -1 : 1), behavior });
-    prev.addEventListener('click', () => go(-1));
-    next.addEventListener('click', () => go(1));
-    ticks.forEach((t, i) =>
-      t.addEventListener('click', () => {
-        const target = cards[i];
-        // Resolved padding = the container edge cards snap to (scroll-padding reads back as an unresolved max())
-        const edge = parseFloat(getComputedStyle(track).paddingInlineStart) || 0;
+      // Page scroll drives the cards sideways with a compositor transform (not scrollLeft) and a little easing,
+      // so the glide stays smooth and in step with the pinned section instead of stepping behind it.
+      let target = 0;
+      let cur = 0;
+      let glide = 0;
+      const paint = () => track.style.setProperty('--wx', `${(rtl ? 1 : -1) * cur}px`);
+      const frame = () => {
+        glide = 0;
+        const d = target - cur;
+        cur = Math.abs(d) < 0.4 ? target : cur + d * 0.22;
+        paint();
+        update();
+        if (cur !== target) glide = requestAnimationFrame(frame);
+      };
+      const sync = (instant = false) => {
+        if (!pinned) return;
+        target = scrolled();
+        if (instant === true) {
+          cur = target;
+          paint();
+          return;
+        }
+        if (!glide) glide = requestAnimationFrame(frame);
+      };
+
+      const measure = () => {
+        lastW = innerWidth;
+        run.style.height = '';
+        pinned = false;
+        // Measure the cards at rest (a transform would change scrollWidth)
+        target = cur = 0;
+        track.style.removeProperty('--wx');
+        track.scrollLeft = 0;
+        // Pin first so the compact short-screen styles are what we measure
+        root.classList.add('is-pinned');
+        const header = document.querySelector<HTMLElement>('.site-header');
+        const headerH = header?.getBoundingClientRect().height ?? 84;
+        const max = track.scrollWidth - track.clientWidth;
+        const h = pin.offsetHeight;
+        if (reduce || max < 24 || innerHeight < 420) {
+          root.classList.remove('is-pinned');
+          return;
+        }
+        // Sit just under the header; on short screens slide up so the cards and weight scale stay fully visible
+        const bar = document.querySelector<HTMLElement>('.action-bar'); // fixed call/WhatsApp bar on phones
+        const reserve = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+        pinTop = Math.max(Math.min(headerH + 12, innerHeight - reserve - h - 8), headerH - 80);
+        dist = max;
+        pinned = true;
+        pin.style.setProperty('--wpin-top', `${pinTop}px`);
+        run.style.height = `${h + dist}px`;
+        sync(true);
+      };
+      // Buttons and ticks move the page (which moves the cards) so everything stays in step
+      const slide = (amount: number) => {
+        const target = Math.min(Math.max(scrolled() + amount, 0), dist);
+        window.scrollBy({ top: target - (pinTop - run.getBoundingClientRect().top), behavior });
+      };
+
+      const step = () => cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
+
+      const update = () => {
+        const max = track.scrollWidth - track.clientWidth;
+        const pos = pinned ? target : Math.abs(track.scrollLeft);
+        prev.disabled = pos <= 2;
+        next.disabled = pos >= max - 2;
+
+        // Which cards are (mostly) in view → highlight their ticks and stretch the band over them
         const tr = track.getBoundingClientRect();
-        const cr = target.getBoundingClientRect();
-        const delta = rtl ? cr.right - (tr.right - edge) : cr.left - (tr.left + edge);
-        track.scrollBy({ left: delta, behavior });
-      }),
-    );
-
-    // Mouse drag (touch already scrolls natively)
-    let startX = 0;
-    let startScroll = 0;
-    let dragged = false;
-    track.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      startX = e.clientX;
-      startScroll = track.scrollLeft;
-      dragged = false;
-      const move = (ev: PointerEvent) => {
-        const dx = ev.clientX - startX;
-        if (!dragged && Math.abs(dx) > 5) {
-          dragged = true;
-          track.classList.add('is-dragging');
-        }
-        if (dragged) track.scrollLeft = startScroll - dx;
+        const visible = cards
+          .map((c, i) => {
+            const r = c.getBoundingClientRect();
+            const shown = Math.min(r.right, tr.right) - Math.max(r.left, tr.left);
+            return shown > r.width * 0.6 ? i : -1;
+          })
+          .filter((i) => i >= 0);
+        const first = visible[0] ?? 0;
+        const last = visible[visible.length - 1] ?? 0;
+        ticks.forEach((t, i) => t.classList.toggle('is-active', i >= first && i <= last));
+        band.style.setProperty('--band-start', `${(first / cards.length) * 100}%`);
+        band.style.setProperty('--band-size', `${((last - first + 1) / cards.length) * 100}%`);
       };
-      const up = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        if (dragged) {
-          // Re-enable snapping, then settle on the nearest card
-          const left = track.scrollLeft;
-          track.classList.remove('is-dragging');
-          track.scrollLeft = left;
-        }
-      };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
-    });
-    // A drag shouldn't also count as a click on a card link
-    track.addEventListener(
-      'click',
-      (e) => {
-        if (dragged) {
-          e.preventDefault();
-          e.stopPropagation();
-          dragged = false;
-        }
-      },
-      true,
-    );
 
-    let raf = 0;
-    track.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(update);
-    });
-    window.addEventListener('resize', update);
-    update();
-  }
+      const go = (dir: 1 | -1) =>
+        pinned ? slide(dir * step()) : track.scrollBy({ left: dir * step() * (rtl ? -1 : 1), behavior });
+      prev.addEventListener('click', () => go(-1));
+      next.addEventListener('click', () => go(1));
+      ticks.forEach((t, i) =>
+        t.addEventListener('click', () => {
+          const target = cards[i];
+          // Resolved padding = the container edge cards snap to (scroll-padding reads back as an unresolved max())
+          const edge = parseFloat(getComputedStyle(track).paddingInlineStart) || 0;
+          const tr = track.getBoundingClientRect();
+          const cr = target.getBoundingClientRect();
+          const delta = rtl ? cr.right - (tr.right - edge) : cr.left - (tr.left + edge);
+          if (pinned) slide(delta * (rtl ? -1 : 1));
+          else track.scrollBy({ left: delta, behavior });
+        }),
+      );
 
-  // Light follows the pointer across the assay card, with a slight tilt — like turning a bar under shop lights.
-  const hero = document.querySelector<HTMLElement>('.hero');
-  const card = document.querySelector<HTMLElement>('[data-assay]');
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (hero && card && fine && !calm) {
-    let frame = 0;
-    hero.addEventListener('pointermove', (e) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = card.getBoundingClientRect();
-        const x = Math.min(Math.max((e.clientX - r.left) / r.width, -0.5), 1.5);
-        const y = Math.min(Math.max((e.clientY - r.top) / r.height, -0.5), 1.5);
-        hero.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-        hero.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-        hero.style.setProperty('--ry', `${(Math.max(-1, Math.min(1, x - 0.5)) * 14).toFixed(2)}deg`);
-        hero.style.setProperty('--rx', `${(Math.max(-1, Math.min(1, 0.5 - y)) * 10).toFixed(2)}deg`);
+      // Mouse drag (touch already scrolls natively)
+      let startX = 0;
+      let startScroll = 0;
+      let dragged = false;
+      track.addEventListener('pointerdown', (e) => {
+        if (pinned || e.pointerType !== 'mouse' || e.button !== 0) return;
+        startX = e.clientX;
+        startScroll = track.scrollLeft;
+        dragged = false;
+        const move = (ev: PointerEvent) => {
+          const dx = ev.clientX - startX;
+          if (!dragged && Math.abs(dx) > 5) {
+            dragged = true;
+            track.classList.add('is-dragging');
+          }
+          if (dragged) track.scrollLeft = startScroll - dx;
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          if (dragged) {
+            // Re-enable snapping, then settle on the nearest card
+            const left = track.scrollLeft;
+            track.classList.remove('is-dragging');
+            track.scrollLeft = left;
+          }
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
       });
-    });
-    hero.addEventListener('pointerleave', () => {
-      ['--mx', '--my', '--rx', '--ry'].forEach((p) => hero.style.removeProperty(p));
-    });
-  }
+      // A drag shouldn't also count as a click on a card link
+      track.addEventListener(
+        'click',
+        (e) => {
+          if (dragged) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragged = false;
+          }
+        },
+        true,
+      );
+
+      let raf = 0;
+      track.addEventListener('scroll', () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(update);
+      });
+      window.addEventListener('scroll', () => sync(), { passive: true, signal });
+      window.addEventListener('resize', () => {
+        // Height changes only matter on desktop windows (mobile URL-bar show/hide fires resize too)
+        if (innerWidth !== lastW || (!coarse && innerHeight !== lastH)) measure();
+        update();
+      }, { signal });
+      measure();
+      document.fonts?.ready.then(() => {
+        if (!signal.aborted) {
+          measure();
+          update();
+        }
+      });
+      update();
+    }
+
+    // Light follows the pointer across the assay card, with a slight tilt — like turning a bar under shop lights.
+    const hero = document.querySelector<HTMLElement>('.hero');
+    const card = document.querySelector<HTMLElement>('[data-assay]');
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (hero && card && fine && !calm) {
+      let frame = 0;
+      hero.addEventListener('pointermove', (e) => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const r = card.getBoundingClientRect();
+          const x = Math.min(Math.max((e.clientX - r.left) / r.width, -0.5), 1.5);
+          const y = Math.min(Math.max((e.clientY - r.top) / r.height, -0.5), 1.5);
+          hero.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+          hero.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+          hero.style.setProperty('--ry', `${(Math.max(-1, Math.min(1, x - 0.5)) * 14).toFixed(2)}deg`);
+          hero.style.setProperty('--rx', `${(Math.max(-1, Math.min(1, 0.5 - y)) * 10).toFixed(2)}deg`);
+        });
+      });
+      hero.addEventListener('pointerleave', () => {
+        ['--mx', '--my', '--rx', '--ry'].forEach((p) => hero.style.removeProperty(p));
+      });
+    }
+  });
 </script>

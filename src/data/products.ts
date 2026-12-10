@@ -4,6 +4,18 @@ import ttKiloBars from '@/assets/products/tt-kilo-bars.png';
 import ttBars from '@/assets/products/tt-bars.jpg';
 import goldCoin from '@/assets/products/gold-coin.jpg';
 import goldCraft from '@/assets/products/gold-craft.jpg';
+import showcasePamp from '@/assets/products/showcase/pamp.png';
+import showcaseTt from '@/assets/products/showcase/tt-bar.png';
+import showcaseKilo from '@/assets/products/showcase/kilo-bar.png';
+import showcaseCoin from '@/assets/products/showcase/gold-coin.png';
+import showcaseOrnaments from '@/assets/products/showcase/ornaments.png';
+import pamp100 from '@/assets/products/pamp/100g.png';
+import pamp50 from '@/assets/products/pamp/50g.png';
+import pamp1oz from '@/assets/products/pamp/1oz.png';
+import pamp20 from '@/assets/products/pamp/20g.png';
+import pamp10 from '@/assets/products/pamp/10g.png';
+import pamp5 from '@/assets/products/pamp/5g.png';
+import pamp25 from '@/assets/products/pamp/2-5g.png';
 
 /**
  * Product catalogue.
@@ -37,6 +49,10 @@ export interface Category {
   optional?: boolean;
   /** Real photo; when set it replaces the vector illustration */
   image?: ImageMetadata;
+  /** Transparent cut-out used by the home page's Choose your gold list */
+  showcase?: ImageMetadata;
+  /** Default transparent cut-out photo standing in for the category illustration (PAMP uses the 20 g) */
+  cutout?: ImageMetadata;
 }
 
 export interface Product {
@@ -53,6 +69,8 @@ export interface Product {
   investment: L[];
   specs: Spec[];
   image?: ImageMetadata;
+  /** Transparent cut-out photo (floats on the page instead of filling a frame) */
+  cutout?: ImageMetadata;
 }
 
 const fine: L = { ar: '999.9 (عيار 24)', en: '999.9 (24 karat)' };
@@ -66,6 +84,8 @@ export const categories: Category[] = [
       ar: 'سبائك ذهب سويسرية مسكوكة بنقاء 999.9، مغلّفة في بطاقة فحص مختومة برقم تسلسلي. الخيار المفضّل للمستثمرين حول العالم.',
       en: 'Swiss-minted 999.9 fine gold bars sealed in an assay card with a unique serial number — the investor’s choice worldwide.',
     },
+    showcase: showcasePamp,
+    cutout: pamp20,
     art: 'pamp',
     artLabel: '100 g',
     highlights: [
@@ -82,6 +102,7 @@ export const categories: Category[] = [
       ar: 'سبيكة العشر تولات الشهيرة في أسواق الخليج، بنقاء 999.9 ووزن 116.64 غرام. سهلة التداول وذات سيولة عالية.',
       en: 'The ten-tola bar favoured across Gulf markets — 116.64 g of 999.9 fine gold, highly liquid and easy to trade.',
     },
+    showcase: showcaseTt,
     art: 'tt',
     artLabel: '10 TOLA',
     image: ttBars,
@@ -99,6 +120,7 @@ export const categories: Category[] = [
       ar: 'سبيكة ذهب مصبوبة وزن كيلوغرام واحد بنقاء 999.9 برقم تسلسلي، للمستثمرين الباحثين عن أقل تكلفة للغرام.',
       en: 'A cast one-kilogram bar of 999.9 fine gold with a serial number — for investors seeking the lowest cost per gram.',
     },
+    showcase: showcaseKilo,
     art: 'kilo',
     artLabel: '1 KILO',
     image: ttKiloBars,
@@ -116,6 +138,7 @@ export const categories: Category[] = [
       ar: 'عملات ذهبية استثمارية من دور سك عالمية معروفة، مثالية للهدايا والادخار والاقتناء.',
       en: 'Bullion coins from renowned world mints — ideal for gifting, saving and collecting.',
     },
+    showcase: showcaseCoin,
     art: 'coin',
     artLabel: '1 OZ',
     optional: true,
@@ -134,6 +157,7 @@ export const categories: Category[] = [
       ar: 'مشغولات ذهبية بعيار 24 قيراط تجمع بين جمال التصميم وقيمة الذهب الخالص.',
       en: 'Pure 24-karat gold ornaments that combine beautiful design with the lasting value of fine gold.',
     },
+    showcase: showcaseOrnaments,
     art: 'ornament',
     image: goldCraft,
     highlights: [
@@ -164,6 +188,17 @@ const pampInvestment: L[] = [
   { ar: 'وزن مناسب لبناء محفظتك تدريجياً', en: 'A practical size to build your holdings step by step' },
 ];
 
+/** Per-weight PAMP photos (transparent cut-outs). Replace a file to change a photo. */
+const pampCutouts: Record<string, ImageMetadata> = {
+  'pamp-100g': pamp100,
+  'pamp-50g': pamp50,
+  'pamp-1oz': pamp1oz,
+  'pamp-20g': pamp20,
+  'pamp-10g': pamp10,
+  'pamp-5g': pamp5,
+  'pamp-2-5g': pamp25,
+};
+
 const pamp = (
   slug: string,
   w: string,
@@ -186,6 +221,7 @@ const pamp = (
     },
     investment: pampInvestment,
     specs: pampSpecs(weight),
+    cutout: pampCutouts[slug],
   };
 };
 
@@ -209,6 +245,10 @@ export const products: Product[] = [
   pamp('pamp-10g', '10 g', '10 غرام', '10 g', {
     ar: 'بداية مثالية للاستثمار في الذهب',
     en: 'An ideal first step into gold',
+  }),
+  pamp('pamp-5g', '5 g', '5 غرام', '5 g', {
+    ar: 'سبيكة صغيرة مثالية للهدايا والادخار',
+    en: 'A small bar, perfect for gifting and saving',
   }),
   pamp('pamp-2-5g', '2.5 g', '2.5 غرام', '2.5 g', {
     ar: 'هدية ذهبية أنيقة بقيمة حقيقية',

@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
-import ProductArt from '@/components/ProductArt.astro';
 import ProductVisual from '@/components/ProductVisual.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import TrustStrip from '@/components/TrustStrip.astro';
@@ -9,7 +8,7 @@ import CtaBand from '@/components/CtaBand.astro';
 import Icon from '@/components/Icon.astro';
 import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
-import { categories, productsIn, categoryHref } from '@/data/products';
+import { categories, productsIn, categoryHref, getProduct } from '@/data/products';
 import { breadcrumbSchema } from '@/lib/schema';
 
 interface Props {
@@ -17,6 +16,17 @@ interface Props {
 }
 const { lang } = Astro.props;
 const site = Astro.site!;
+
+/** Hero: five PAMP cards fanned out symmetrically, the 100 g in front. o = slot left/right of centre, d = depth (how far behind). */
+const heroCards = [
+  { slug: 'pamp-10g', o: -2, d: 2 },
+  { slug: 'pamp-50g', o: -1, d: 1 },
+  { slug: 'pamp-100g', o: 0, d: 0 },
+  { slug: 'pamp-1oz', o: 1, d: 1 },
+  { slug: 'pamp-20g', o: 2, d: 2 },
+]
+  .map((c) => ({ ...c, product: getProduct(c.slug) }))
+  .filter((c) => c.product?.cutout);
 
 const t = {
   title: { ar: 'منتجات الذهب — سبائك بامب، سبائك التولة، الكيلو والعملات', en: 'Gold Products — PAMP Bars, TT Bars, Kilo Bars & Coins' },
@@ -61,10 +71,14 @@ const t = {
       <Icon name="arrow" size={18} flip />
     </a>
     <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.enquire[lang]}</a>
-    <div slot="visual" class="hero-products" aria-hidden="true">
-      <ProductArt kind="bar" label="100 g" class="hp-bar" />
-      <ProductArt kind="pamp" label="100 g" class="hp-pamp" />
-      <ProductArt kind="coin" label="1 OZ" class="hp-coin" />
+    <div slot="visual" class="hero-cards" aria-hidden="true">
+      {
+        heroCards.map((c) => (
+          <span class="hc" style={`--o:${c.o};--d:${c.d}`}>
+            <ProductVisual kind="pamp" cutout={c.product!.cutout} sizes="240px" widths={[240, 480]} loading="eager" />
+          </span>
+        ))
+      }
     </div>
   </PageHero>
 
@@ -110,7 +124,7 @@ const t = {
                 {/* Single-product tabs: the product card already carries the photo, so the intro is text only */}
                 {n > 1 && (
                   <div class="intro-media">
-                    <ProductVisual kind={c.art} label={c.artLabel} image={c.image} alt="" sizes="(max-width: 900px) 92vw, 380px" />
+                    <ProductVisual kind={c.art} label={c.artLabel} image={c.image} cutout={c.cutout} alt="" sizes="(max-width: 900px) 92vw, 380px" />
                   </div>
                 )}
                 <div class="intro-body">
@@ -160,152 +174,156 @@ const t = {
 </BaseLayout>
 
 <script>
-  // Tabbed catalogue. Without JS every panel stays visible, one after another.
-  for (const list of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
-    const tabs = [...list.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
-    const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!);
-    const ink = list.querySelector<HTMLElement>('[data-tab-ink]')!;
-    const root = list.closest('.catalogue')!;
-    root.classList.add('is-tabbed');
+  import { onPage } from '@/scripts/page';
 
-    const moveInk = (tab: HTMLElement) => {
-      ink.style.width = `${tab.offsetWidth}px`;
-      ink.style.transform = `translateX(${tab.offsetLeft}px)`;
-    };
-
-    const select = (slug: string, { focus = false, push = false } = {}) => {
-      const i = Math.max(
-        0,
-        tabs.findIndex((t) => t.dataset.tab === slug),
-      );
-      tabs.forEach((t, j) => {
-        const on = j === i;
-        t.setAttribute('aria-selected', String(on));
-        t.tabIndex = on ? 0 : -1;
-        panels[j].hidden = !on;
-      });
-      moveInk(tabs[i]);
-      tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (focus) tabs[i].focus();
-      if (push) history.replaceState(null, '', `#${tabs[i].dataset.tab}`);
-    };
-
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', (e) => {
-        e.preventDefault();
-        select(t.dataset.tab!, { push: true });
-        revealPanel(panels[i]);
-      });
-      t.addEventListener('keydown', (e) => {
-        const rtl = getComputedStyle(list).direction === 'rtl';
-        const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight';
-        const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
-        let j = -1;
-        if (e.key === nextKey) j = (i + 1) % tabs.length;
-        else if (e.key === prevKey) j = (i - 1 + tabs.length) % tabs.length;
-        else if (e.key === 'Home') j = 0;
-        else if (e.key === 'End') j = tabs.length - 1;
-        if (j < 0) return;
-        e.preventDefault();
-        select(tabs[j].dataset.tab!, { focus: true, push: true });
-        revealPanel(panels[j]);
-      });
-    });
-
-    // Line the new panel up just under the sticky tab bar, so a switch always starts at the top of that category
-    const revealPanel = (panel: HTMLElement) => {
-      const stuckTop = parseFloat(getComputedStyle(list).top) || 0;
-      const gap = 16;
-      const target = panel.getBoundingClientRect().top - (stuckTop + list.offsetHeight + gap);
-      if (Math.abs(target) < 4) return;
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollBy({ top: target, behavior: reduce ? 'auto' : 'smooth' });
-    };
-
-    const fromHash = () => location.hash.slice(1).replace(/^cat-/, '');
-    select(fromHash() || tabs[0].dataset.tab!);
-    addEventListener('hashchange', () => select(fromHash()));
-    addEventListener('resize', () => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!));
-    document.fonts?.ready.then(() => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!));
+  // A refresh starts at the top of the page rather than wherever the browser last left it
+  if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') {
+    history.scrollRestoration = 'manual';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }
+
+  onPage((signal) => {
+    // Tabbed catalogue. Without JS every panel stays visible, one after another.
+    for (const list of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+      const tabs = [...list.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
+      const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!);
+      const ink = list.querySelector<HTMLElement>('[data-tab-ink]')!;
+      const root = list.closest('.catalogue')!;
+      root.classList.add('is-tabbed');
+
+      const moveInk = (tab: HTMLElement) => {
+        ink.style.width = `${tab.offsetWidth}px`;
+        ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+      };
+
+      const select = (slug: string, { focus = false, push = false } = {}) => {
+        const i = Math.max(
+          0,
+          tabs.findIndex((t) => t.dataset.tab === slug),
+        );
+        tabs.forEach((t, j) => {
+          const on = j === i;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          panels[j].hidden = !on;
+        });
+        moveInk(tabs[i]);
+        // Keep the chosen tab visible inside the tab bar — sideways only, never moving the page itself
+        const lr = list.getBoundingClientRect();
+        const tr = tabs[i].getBoundingClientRect();
+        if (tr.left < lr.left) list.scrollLeft -= lr.left - tr.left + 8;
+        else if (tr.right > lr.right) list.scrollLeft += tr.right - lr.right + 8;
+        if (focus) tabs[i].focus();
+        if (push) history.replaceState(null, '', `#${tabs[i].dataset.tab}`);
+      };
+
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', (e) => {
+          e.preventDefault();
+          select(t.dataset.tab!, { push: true });
+          revealPanel(panels[i]);
+        });
+        t.addEventListener('keydown', (e) => {
+          const rtl = getComputedStyle(list).direction === 'rtl';
+          const nextKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+          const prevKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+          let j = -1;
+          if (e.key === nextKey) j = (i + 1) % tabs.length;
+          else if (e.key === prevKey) j = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') j = 0;
+          else if (e.key === 'End') j = tabs.length - 1;
+          if (j < 0) return;
+          e.preventDefault();
+          select(tabs[j].dataset.tab!, { focus: true, push: true });
+          revealPanel(panels[j]);
+        });
+      });
+
+      // Line the new panel up just under the sticky tab bar, so a switch always starts at the top of that category
+      const revealPanel = (panel: HTMLElement) => {
+        const stuckTop = parseFloat(getComputedStyle(list).top) || 0;
+        const gap = 16;
+        const target = panel.getBoundingClientRect().top - (stuckTop + list.offsetHeight + gap);
+        if (Math.abs(target) < 4) return;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollBy({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+      };
+
+      const fromHash = () => location.hash.slice(1).replace(/^cat-/, '');
+      select(fromHash() || tabs[0].dataset.tab!);
+      addEventListener('hashchange', () => select(fromHash()), { signal });
+      addEventListener('resize', () => moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!), { signal });
+      document.fonts?.ready.then(() => {
+        if (!signal.aborted) moveInk(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!);
+      });
+    }
+  });
 </script>
 
 <style>
-  /* Desktop/tablet: a loose, scattered cluster — PAMP card raised in the middle, bar and coin tucked low either side */
-  .hero-products {
+  /* Hero: five PAMP cards fanned out like a showroom display — the 100 g big and in front,
+     the rest stepping back, smaller and a little dimmer, overlapping each other */
+  .hero-cards {
     position: relative;
     max-width: 540px;
-    aspect-ratio: 1.12;
+    aspect-ratio: 1.2;
     margin-inline: auto;
     direction: ltr; /* same arrangement in both languages */
   }
 
-  .hero-products :global(svg) {
+  .hero-cards::before {
+    content: '';
     position: absolute;
+    inset: auto 2% 4%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(60 40 10 / 38%), transparent);
+    filter: blur(4px);
+  }
+
+  .hc {
+    --s: calc(1 - var(--d) * 0.14);
+    position: absolute;
+    bottom: 8%;
+    width: calc(38% * var(--s));
+    left: calc(50% + var(--o) * 18% - 19% * var(--s));
+    z-index: calc(10 - var(--d));
+    filter: brightness(calc(1 - var(--d) * 0.1));
+  }
+
+  .hc :global(.pv-cut) {
     height: auto;
-    filter: drop-shadow(0 22px 26px rgb(60 40 10 / 30%));
+    filter: drop-shadow(0 16px 18px rgb(40 25 5 / 38%));
   }
 
-  .hero-products :global(.hp-pamp) {
-    z-index: 1;
-    width: 50%;
-    left: 25%;
-    top: 0;
-    rotate: 4deg;
-  }
-
-  .hero-products :global(.hp-bar) {
-    width: 40%;
-    left: 7%;
-    top: 30%;
-    rotate: -12deg;
-  }
-
-  .hero-products :global(.hp-coin) {
-    z-index: 2;
-    width: 40%;
-    right: 5%;
-    top: 46%;
-  }
-
-  /* Phones: one tidy row with even gaps */
-  @media (max-width: 760px) {
-    .hero-products {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 0;
-      aspect-ratio: auto;
-      padding-block: 6% 4%;
+  /* Entrance: the 100 g rises first, then the others slide out from behind it, nearest first */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .hc {
+      animation: hc-spread 1.15s var(--ease) backwards;
+      animation-delay: calc(0.15s + var(--d) * 0.34s);
     }
 
-    .hero-products :global(.hp-bar),
-    .hero-products :global(.hp-pamp),
-    .hero-products :global(.hp-coin) {
-      position: relative;
-      inset: auto; /* drop the desktop scatter offsets */
-      flex: none;
-      rotate: none;
-    }
-
-    .hero-products :global(.hp-bar) {
-      width: 33%;
-      margin-right: -15%;
-      margin-bottom: 2%;
-      rotate: -6deg;
-    }
-
-    .hero-products :global(.hp-pamp) {
-      width: 44%;
-    }
-
-    .hero-products :global(.hp-coin) {
-      width: 33%;
-      margin-left: -7%;
-      margin-bottom: -2%;
+    :global(.js) .hero-cards::before {
+      animation: hc-fade 1.2s ease-out 0.4s backwards;
     }
   }
 
+  @keyframes hc-spread {
+    from {
+      left: calc(50% - 19% * var(--s)); /* tucked right behind the centre card */
+      opacity: 0;
+      transform: translateY(26px) scale(0.9);
+    }
+    35% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes hc-fade {
+    from {
+      opacity: 0;
+    }
+  }
   /* ================= CATALOGUE ================= */
   .catalogue {
     padding-bottom: clamp(56px, 8vw, 96px);
@@ -504,6 +522,14 @@ const t = {
     inset: 0;
   }
 
+  /* Default PAMP photo (20 g) standing on the cream stage */
+  .intro-media :global(.pv-cut) {
+    position: absolute;
+    inset: 0;
+    padding: 6% 0;
+    box-sizing: border-box;
+  }
+
   .intro-tag {
     justify-self: start;
     padding: 4px 12px;
@@ -593,6 +619,30 @@ const t = {
 
   .section-pad-top {
     padding-top: clamp(32px, 5vw, 64px);
+  }
+
+  @media (max-width: 760px) {
+    /* Phones: the cards sit in one swipeable row (desktop keeps the full grid) */
+    .grid:not(.grid--single) {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 8px var(--gutter) 26px;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .grid:not(.grid--single)::-webkit-scrollbar {
+      display: none;
+    }
+
+    .grid:not(.grid--single) > :global(.pcard) {
+      flex: 0 0 min(80%, 320px);
+      scroll-snap-align: start;
+    }
   }
 
   @media (max-width: 900px) {

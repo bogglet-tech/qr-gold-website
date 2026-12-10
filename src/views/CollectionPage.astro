@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
-import ProductArt from '@/components/ProductArt.astro';
+import ProductVisual from '@/components/ProductVisual.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import SectionHead from '@/components/SectionHead.astro';
 import EnquiryForm from '@/components/EnquiryForm.astro';
@@ -117,7 +117,7 @@ const t = {
           items.map((p) => (
             <li>
               <a href={path(lang, `/products/${p.slug}/`)}>
-                <ProductArt kind={c.art} label={p.artLabel} title={p.name[lang]} shadow={false} />
+                <ProductVisual kind={c.art} label={p.artLabel} cutout={p.cutout} alt={p.name[lang]} sizes="80px" widths={[80, 160]} />
                 <span class="ltr">{p.artLabel}</span>
               </a>
             </li>
@@ -146,7 +146,7 @@ const t = {
     <div class="container">
       <TrustStrip lang={lang} class="range-trust" />
       <SectionHead id="range-title" eyebrow={c.short[lang]} title={t.range[lang]} />
-      <div class="product-grid">
+      <div class:list={['product-grid', { 'product-grid--single': items.length === 1 }]}>
         {items.map((p) => <ProductCard lang={lang} product={p} />)}
       </div>
     </div>
@@ -231,6 +231,12 @@ const t = {
     width: 62px;
   }
 
+  .weights-panel li :global(.pv-cut) {
+    width: 52px;
+    height: 80px;
+    filter: drop-shadow(0 6px 6px rgb(60 40 10 / 28%));
+  }
+
   .weights-panel li span {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.1rem;
@@ -285,6 +291,30 @@ const t = {
 
   .narrow {
     max-width: 760px;
+  }
+
+  @media (max-width: 760px) {
+    /* Phones: the cards sit in one swipeable row (desktop keeps the full grid) */
+    .product-grid:not(.product-grid--single) {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 8px var(--gutter) 26px;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .product-grid:not(.product-grid--single)::-webkit-scrollbar {
+      display: none;
+    }
+
+    .product-grid:not(.product-grid--single) > :global(.pcard) {
+      flex: 0 0 min(80%, 320px);
+      scroll-snap-align: start;
+    }
   }
 
   @media (max-width: 900px) {

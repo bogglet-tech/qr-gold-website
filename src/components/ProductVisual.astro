@@ -13,6 +13,8 @@ interface Props {
   kind: ArtKind;
   label?: string;
   image?: ImageMetadata;
+  /** Transparent cut-out photo: floats, never cropped (object-fit: contain) */
+  cutout?: ImageMetadata;
   /** Accessible description; omit when decorative */
   alt?: string;
   sizes?: string;
@@ -26,6 +28,7 @@ const {
   kind,
   label,
   image,
+  cutout,
   alt = '',
   sizes = '(max-width: 640px) 90vw, 400px',
   widths = [320, 480, 720, 960],
@@ -36,7 +39,17 @@ const {
 ---
 
 {
-  image ? (
+  cutout ? (
+    <Image
+      src={cutout}
+      alt={alt}
+      widths={[...widths.filter((w) => w < cutout.width), cutout.width]}
+      sizes={sizes}
+      loading={loading}
+      class:list={['pv-cut', cls]}
+      aria-hidden={alt ? undefined : 'true'}
+    />
+  ) : image ? (
     <Image
       src={image}
       alt={alt}
@@ -52,6 +65,14 @@ const {
 }
 
 <style>
+  .pv-cut {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 14px 16px rgb(60 40 10 / 30%));
+  }
+
   .pv-photo {
     display: block;
     width: 100%;

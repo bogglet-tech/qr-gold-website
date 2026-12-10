@@ -44,7 +44,9 @@ const cards = categories.map((c) => {
 });
 ---
 
-<section class="pl" aria-labelledby="pl-title">
+<section class="pl" aria-labelledby="pl-title" data-pl-root>
+  <div class="pl-run" data-pl-run>
+  <div class="pl-pin" data-pl-pin>
   <div class="container">
     <header class="pl-head">
       <div>
@@ -65,8 +67,17 @@ const cards = categories.map((c) => {
               {tag && <span class="pl-tag">{tag}</span>}
               <span class="pl-stage" aria-hidden="true">
                 <span class="pl-glow" />
-                <span class:list={['pl-obj', { 'pl-obj--photo': !!c.image, 'pl-obj--coin': c.slug === 'gold-coins' }]}>
-                  <ProductVisual kind={c.art} label={c.artLabel} image={c.image} sizes="220px" widths={[240, 440]} />
+                <span
+                  class:list={[
+                    'pl-obj',
+                    {
+                      'pl-obj--cut': !!c.showcase,
+                      'pl-obj--photo': !c.showcase && !!c.image,
+                      'pl-obj--coin': !c.showcase && c.slug === 'gold-coins',
+                    },
+                  ]}
+                >
+                  <ProductVisual kind={c.art} label={c.artLabel} image={c.showcase ?? c.image} sizes="260px" widths={[260, 520]} />
                 </span>
                 <span class="pl-shadow" />
               </span>
@@ -84,6 +95,8 @@ const cards = categories.map((c) => {
         ))
       }
     </ul>
+  </div>
+  </div>
   </div>
 </section>
 
@@ -254,6 +267,31 @@ const cards = categories.map((c) => {
   .pl-obj--photo :global(.pv-photo) {
     width: 100%;
     height: 100%;
+  }
+
+  /* Transparent cut-outs: the product itself floats on the card, whatever its proportions */
+  .pl-obj.pl-obj--cut,
+  .pl-item--pamp .pl-obj.pl-obj--cut {
+    position: absolute;
+    inset: 5% 8% 17%;
+    z-index: 1;
+    display: block; /* a plain block, so the photo's 100% height resolves against the fixed area above */
+    width: auto;
+    margin: 0;
+  }
+
+  .pl-obj--cut :global(.pv-photo) {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 14px 14px rgb(40 25 5 / 32%));
+  }
+
+  .pl-item--pamp .pl-obj--cut :global(.pv-photo) {
+    filter: drop-shadow(0 14px 16px rgb(0 0 0 / 55%));
   }
 
   .pl-shadow {
@@ -434,9 +472,49 @@ const cards = categories.map((c) => {
   }
 
   /* ---------- Responsive ---------- */
+  /* Phones and tablets: one swipeable row (desktop keeps the full five-column view) */
   @media (max-width: 1100px) {
     .pl-list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      display: flex;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 14px var(--gutter) 22px;
+      scroll-padding-inline: var(--gutter);
+      /* A slim gold bar shows it scrolls, even where there is no touch screen */
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold-400) transparent;
+      cursor: grab;
+    }
+
+    .pl-list::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .pl-list::-webkit-scrollbar-thumb {
+      background: var(--gold-400);
+      border-radius: 6px;
+    }
+
+    .pl-list::-webkit-scrollbar-track {
+      margin-inline: var(--gutter);
+      background: rgb(184 135 58 / 12%);
+      border-radius: 6px;
+    }
+
+    .pl-list.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
+    .pl-list.is-dragging .pl-card {
+      pointer-events: none;
+    }
+
+    .pl-item {
+      flex: 0 0 clamp(248px, 68vw, 300px);
+      scroll-snap-align: start;
     }
   }
 
@@ -445,27 +523,42 @@ const cards = categories.map((c) => {
       flex-direction: column;
       align-items: flex-start;
     }
-
-    .pl-list {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      margin-inline: calc(var(--gutter) * -1);
-      padding: 14px var(--gutter) 24px;
-      scroll-padding-inline: var(--gutter);
-      scrollbar-width: none;
-    }
-
-    .pl-item {
-      flex: 0 0 68%;
-      scroll-snap-align: start;
-    }
   }
-</style>
+
+  /* Phones: pinned. The section holds still while page scroll slides the cards sideways to the last one,
+     then releases so the page carries on down. (Class added by the script.) */
+  .pl.is-pinned .pl-pin {
+    position: sticky;
+    top: var(--pl-top, 96px);
+  }
+
+  .pl.is-pinned .pl-head {
+    margin-block-end: clamp(8px, 2vh, 24px);
+  }
+
+  .pl.is-pinned .pl-head p {
+    margin-top: 8px;
+  }
+
+  .pl.is-pinned .pl-list {
+    overflow-x: hidden;
+    scroll-snap-type: none;
+    cursor: default;
+    padding-bottom: 14px;
+  }
+
+  @media (max-height: 700px) {
+    .pl.is-pinned .pl-head p {
+      display: none;
+    }
+  }</style>
 
 <script>
-  const list = document.querySelector<HTMLElement>('[data-pl]');
-  if (list) {
+  import { onPage } from '@/scripts/page';
+
+  onPage((signal) => {
+    const list = document.querySelector<HTMLElement>('[data-pl]');
+    if (!list) return;
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
         (entries) => {
@@ -477,8 +570,119 @@ const cards = categories.map((c) => {
         { threshold: 0.25 },
       );
       io.observe(list);
+      signal.addEventListener('abort', () => io.disconnect());
     } else {
       list.classList.add('is-in');
     }
-  }
+
+    // ---- Phones: page scroll drives the row sideways until the last card, then the page carries on ----
+    const root = document.querySelector<HTMLElement>('[data-pl-root]')!;
+    const run = root.querySelector<HTMLElement>('[data-pl-run]')!;
+    const pin = root.querySelector<HTMLElement>('[data-pl-pin]')!;
+    const mq = matchMedia('(max-width: 760px)');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const rtl = getComputedStyle(list).direction === 'rtl';
+    let pinned = false;
+    let dist = 0;
+    let pinTop = 0;
+    let lastW = 0;
+    let lastH = 0;
+
+    const scrolled = () => Math.min(Math.max(pinTop - run.getBoundingClientRect().top, 0), dist);
+    const sync = () => {
+      if (pinned) list.scrollLeft = (rtl ? -1 : 1) * scrolled();
+    };
+    const measure = () => {
+      lastW = innerWidth;
+      lastH = innerHeight;
+      run.style.height = '';
+      pinned = false;
+      root.classList.add('is-pinned'); // measure in the compact, pinned state
+      const header = document.querySelector<HTMLElement>('.site-header');
+      const headerH = header?.getBoundingClientRect().height ?? 68;
+      const max = list.scrollWidth - list.clientWidth;
+      const h = pin.offsetHeight;
+      if (!mq.matches || reduce || max < 24 || innerHeight < 420) {
+        root.classList.remove('is-pinned');
+        return;
+      }
+      const bar = document.querySelector<HTMLElement>('.action-bar'); // fixed call/WhatsApp bar on phones
+      const reserve = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+      pinTop = Math.max(Math.min(headerH + 12, innerHeight - reserve - h - 8), headerH - 80);
+      dist = max;
+      pinned = true;
+      pin.style.setProperty('--pl-top', `${pinTop}px`);
+      run.style.height = `${h + dist}px`;
+      sync();
+    };
+
+    window.addEventListener('scroll', sync, { passive: true, signal });
+    window.addEventListener(
+      'resize',
+      () => {
+        // Height changes only matter on desktop windows (mobile URL-bar show/hide fires resize too)
+        if (innerWidth !== lastW || (!coarse && innerHeight !== lastH)) measure();
+      },
+      { signal },
+    );
+    mq.addEventListener('change', measure, { signal });
+    measure();
+    document.fonts?.ready.then(() => {
+      if (!signal.aborted) measure();
+    });
+    // Mouse drag to scroll the row (touch already scrolls natively)
+    let startX = 0;
+    let startLeft = 0;
+    let dragging = false;
+    let moved = false;
+    list.addEventListener('dragstart', (e) => e.preventDefault(), { signal });
+    list.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (pinned || e.pointerType !== 'mouse' || e.button !== 0 || list.scrollWidth <= list.clientWidth + 2) return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startLeft = list.scrollLeft;
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        if (!moved && Math.abs(dx) > 5) {
+          moved = true;
+          list.classList.add('is-dragging');
+        }
+        if (moved) list.scrollLeft = startLeft - dx;
+      },
+      { signal },
+    );
+    const stop = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved) {
+        // Re-enable snapping and settle on the nearest card
+        const left = list.scrollLeft;
+        list.classList.remove('is-dragging');
+        list.scrollLeft = left;
+      }
+    };
+    window.addEventListener('pointerup', stop, { signal });
+    window.addEventListener('pointercancel', stop, { signal });
+    // A drag shouldn't also open the card under the pointer
+    list.addEventListener(
+      'click',
+      (e) => {
+        if (moved) {
+          e.preventDefault();
+          e.stopPropagation();
+          moved = false;
+        }
+      },
+      { capture: true, signal },
+    );  });
 </script>

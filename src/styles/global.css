@@ -493,6 +493,147 @@ select.input {
   background-position: left 16px center;
 }
 
+/* ---------- Themed dropdown (see src/scripts/themed-select.ts) ---------- */
+
+/* The real <select> stays for form data but is hidden once enhanced */
+select.select-native {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-trigger.is-placeholder .select-value {
+  color: #9a8b78;
+}
+
+.select-chev {
+  display: grid;
+  flex: none;
+  color: var(--gold-600);
+  transition: transform 0.25s ease;
+}
+
+.select-trigger.is-open {
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 4px rgb(201 155 70 / 18%);
+}
+
+.select-trigger.is-open .select-chev {
+  transform: rotate(180deg);
+}
+
+.select-panel {
+  position: fixed;
+  z-index: 1000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 22px 44px -18px rgb(70 48 12 / 38%),
+    0 0 0 1px rgb(255 255 255 / 60%) inset;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-300) transparent;
+  transform-origin: top center;
+}
+
+.select-panel[hidden] {
+  display: none;
+}
+
+.select-panel.is-flipped {
+  transform-origin: bottom center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .select-panel:not([hidden]) {
+    animation: select-in 0.16s ease-out;
+  }
+}
+
+@keyframes select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.select-list,
+.select-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.select-group-label {
+  display: block;
+  padding: 12px 12px 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-700);
+}
+
+:lang(ar) .select-group-label {
+  font-size: 0.85rem;
+  letter-spacing: 0;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: var(--ink-2);
+  font-size: 0.97rem;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.select-option.is-active {
+  background: var(--gold-100);
+  color: var(--ink);
+}
+
+.select-option.is-selected {
+  color: var(--gold-800);
+  font-weight: 600;
+}
+
+.select-tick {
+  display: grid;
+  flex: none;
+  color: var(--gold-600);
+  opacity: 0;
+}
+
+.select-option.is-selected .select-tick {
+  opacity: 1;
+}
+
 /* Phone numbers and emails always read left-to-right */
 .ltr {
   direction: ltr;

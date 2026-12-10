@@ -491,35 +491,43 @@ const isActive = (href: string) =>
 </style>
 
 <script>
-  const header = document.querySelector<HTMLElement>('[data-header]');
-  const drawer = document.querySelector<HTMLElement>('[data-drawer]');
-  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  import { onPage } from '@/scripts/page';
 
-  const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 12);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
+  onPage((signal) => {
+    const header = document.querySelector<HTMLElement>('[data-header]');
+    const drawer = document.querySelector<HTMLElement>('[data-drawer]');
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
 
-  const setOpen = (open: boolean) => {
-    if (!drawer || !openBtn) return;
-    drawer.hidden = !open;
-    openBtn.setAttribute('aria-expanded', String(open));
-    document.documentElement.style.overflow = open ? 'hidden' : '';
-    if (open) drawer.querySelector<HTMLElement>('a, button')?.focus();
-    else openBtn.focus({ preventScroll: true });
-  };
+    const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
 
-  openBtn?.addEventListener('click', () => setOpen(true));
-  drawer?.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawer && !drawer.hidden) setOpen(false);
+    const setOpen = (open: boolean) => {
+      if (!drawer || !openBtn) return;
+      drawer.hidden = !open;
+      openBtn.setAttribute('aria-expanded', String(open));
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+      if (open) drawer.querySelector<HTMLElement>('a, button')?.focus();
+      else openBtn.focus({ preventScroll: true });
+    };
+
+    openBtn?.addEventListener('click', () => setOpen(true));
+    drawer?.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)));
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && drawer && !drawer.hidden) setOpen(false);
+      },
+      { signal },
+    );
+
+    // Remember an explicit language choice so it can be respected on return visits.
+    document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((a) =>
+      a.addEventListener('click', () => {
+        try {
+          localStorage.setItem('qr-lang', a.dataset.langSwitch || '');
+        } catch {}
+      }),
+    );
   });
-
-  // Remember an explicit language choice so it can be respected on return visits.
-  document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((a) =>
-    a.addEventListener('click', () => {
-      try {
-        localStorage.setItem('qr-lang', a.dataset.langSwitch || '');
-      } catch {}
-    }),
-  );
 </script>

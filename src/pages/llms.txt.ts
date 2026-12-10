@@ -11,7 +11,7 @@ export const GET: APIRoute = ({ site }) => {
   const u = (p: string) => new URL(p, site).href;
   const body = `# ${biz.legalName} (${biz.name.en} / ${biz.name.ar})
 
-> Gold bullion and precious metals dealer in Doha, Qatar. Sells 999.9 fine gold: PAMP Suisse gold bars (2.5g, 10g, 20g, 1oz/31.103g, 50g, 100g), TT (ten-tola, 116.64g) bars, 1 kilo gold bars, gold bullion coins and 24K gold ornaments. Prices follow the daily global gold price and are given on enquiry (phone, WhatsApp or the website form). The website is available in Arabic (default) and English.
+> Gold bullion and precious metals dealer in Doha, Qatar. Sells 999.9 fine gold: PAMP Suisse gold bars (2.5g, 5g, 10g, 20g, 1oz/31.103g, 50g, 100g), TT (ten-tola, 116.64g) bars, 1 kilo gold bars, gold bullion coins and 24K gold ornaments. Prices follow the daily global gold price and are given on enquiry (phone, WhatsApp or the website form). The website is available in Arabic (default) and English.
 
 ## Contact
 - Phone: ${biz.phones.join(', ')}

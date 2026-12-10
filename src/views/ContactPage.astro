@@ -116,32 +116,44 @@ const cards: { icon: IconName; label: string; value: string; href?: string; ltr?
 </BaseLayout>
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>('[data-speak]')) {
-    const toggle = root.querySelector<HTMLButtonElement>('[data-speak-toggle]')!;
-    const panel = root.querySelector<HTMLElement>('.speak-panel')!;
-    const close = root.querySelector<HTMLButtonElement>('[data-speak-close]')!;
+  import { onPage } from '@/scripts/page';
 
-    const set = (open: boolean) => {
-      panel.hidden = !open;
-      toggle.setAttribute('aria-expanded', String(open));
-      root.classList.toggle('is-open', open);
-    };
+  onPage((signal) => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-speak]')) {
+      const toggle = root.querySelector<HTMLButtonElement>('[data-speak-toggle]')!;
+      const panel = root.querySelector<HTMLElement>('.speak-panel')!;
+      const close = root.querySelector<HTMLButtonElement>('[data-speak-close]')!;
 
-    toggle.addEventListener('click', () => set(Boolean(panel.hidden)));
-    close.addEventListener('click', () => {
-      set(false);
-      toggle.focus();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !panel.hidden) {
+      const set = (open: boolean) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        root.classList.toggle('is-open', open);
+      };
+
+      toggle.addEventListener('click', () => set(Boolean(panel.hidden)));
+      close.addEventListener('click', () => {
         set(false);
         toggle.focus();
-      }
-    });
-    document.addEventListener('click', (e) => {
-      if (!panel.hidden && !root.contains(e.target as Node)) set(false);
-    });
-  }
+      });
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && !panel.hidden) {
+            set(false);
+            toggle.focus();
+          }
+        },
+        { signal },
+      );
+      document.addEventListener(
+        'click',
+        (e) => {
+          if (!panel.hidden && !root.contains(e.target as Node)) set(false);
+        },
+        { signal },
+      );
+    }
+  });
 </script>
 
 <style>

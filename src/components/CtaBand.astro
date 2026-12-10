@@ -1,6 +1,9 @@
 ---
 import Icon from './Icon.astro';
-import ProductArt from './ProductArt.astro';
+import { Image } from 'astro:assets';
+import heroPamp from '@/assets/hero/pamp.png';
+import heroKilo from '@/assets/hero/kilo-bars.png';
+import heroCoins from '@/assets/hero/coins.png';
 import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
 import { site, telLink, waLink } from '@/config/site';
@@ -18,8 +21,10 @@ const enquiryHref = hasForm ? '#enquiry' : `${path(lang, '/contact/')}#enquiry`;
   <div class="container">
     <div class="cta reveal">
       <div class="cta-art" aria-hidden="true">
-        <ProductArt kind="pamp" label="50 g" shadow={false} />
-        <ProductArt kind="coin" label="1 OZ" shadow={false} />
+        <span class="ca-glow"></span>
+        <span class="ca-item ca-bars"><Image src={heroKilo} alt="" widths={[200, 400]} sizes="110px" /></span>
+        <span class="ca-item ca-coins"><Image src={heroCoins} alt="" widths={[200, 400]} sizes="120px" /></span>
+        <span class="ca-item ca-pamp"><Image src={heroPamp} alt="" widths={[200, 400]} sizes="110px" /></span>
       </div>
       <div class="cta-copy">
         <h2 class="h2">{ui.sections.ctaTitle[lang]}</h2>
@@ -73,27 +78,85 @@ const enquiryHref = hasForm ? '#enquiry' : `${path(lang, '/contact/')}#enquiry`;
     pointer-events: none;
   }
 
+  /* Same display as the home hero, in miniature: PAMP card in front, bars and coins either side, standing on the band itself (no table).
+     Sized in cqw (1% of the art width) so it scales as one piece. */
   .cta-art {
     position: relative;
-    width: 150px;
-    height: 150px;
+    container-type: inline-size;
+    isolation: isolate;
+    width: clamp(170px, 18vw, 205px);
+    aspect-ratio: 700 / 470;
+    direction: ltr; /* same arrangement in both languages */
   }
 
-  .cta-art :global(svg) {
+  .cta-art :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .ca-glow {
     position: absolute;
-    width: 110px;
+    left: 50%;
+    bottom: 8cqw;
+    z-index: -1;
+    width: 80cqw;
+    height: 70cqw;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 214 140 / 38%), transparent);
   }
 
-  .cta-art :global(svg:first-child) {
-    inset-inline-start: 0;
-    top: 0;
-    transform: rotate(-8deg);
+  .ca-item {
+    position: absolute;
   }
 
-  .cta-art :global(svg:last-child) {
-    inset-inline-end: 0;
-    bottom: 0;
-    width: 90px;
+  /* Contact shadow where each piece meets the table */
+  .ca-item::after {
+    content: '';
+    position: absolute;
+    inset-inline: 2%;
+    bottom: -1.6cqw;
+    z-index: -1;
+    height: 4cqw;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(10 6 1 / 75%), rgb(10 6 1 / 30%) 60%, transparent);
+    filter: blur(1.5px);
+  }
+
+  .ca-pamp {
+    left: 50%;
+    bottom: 4cqw;
+    z-index: 3;
+    width: 38.5cqw;
+    transform: translateX(-50%);
+  }
+
+  .ca-pamp :global(img) {
+    filter: drop-shadow(0 1.2cqw 1.2cqw rgb(0 0 0 / 60%)) drop-shadow(0 0 2.4cqw rgb(255 214 140 / 35%));
+  }
+
+  .ca-bars {
+    left: 6cqw;
+    bottom: 3.9cqw;
+    z-index: 2;
+    width: 38cqw;
+  }
+
+  .ca-coins {
+    right: 6cqw;
+    bottom: 4.4cqw;
+    z-index: 2;
+    width: 43cqw;
+  }
+
+  .ca-coins :global(img) {
+    transform: scaleX(-1); /* the pile's edge tucks in behind the PAMP card */
+  }
+
+  .ca-bars :global(img),
+  .ca-coins :global(img) {
+    filter: drop-shadow(0 1cqw 1cqw rgb(0 0 0 / 55%));
   }
 
   .h2 {

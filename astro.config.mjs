@@ -17,6 +17,10 @@ export default defineConfig({
       },
     }),
   ],
+  vite: {
+    // Pre-bundle the map library at dev start instead of on first visit to a page with a map
+    optimizeDeps: { include: ['maplibre-gl'] },
+  },
   image: {
     layout: 'constrained',
   },

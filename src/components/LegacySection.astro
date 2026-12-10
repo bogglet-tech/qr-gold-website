@@ -305,10 +305,13 @@ const t = {
 </style>
 
 <script>
+  import { onPage } from '@/scripts/page';
+
   // Touch screens can't hover, so warm the centre card into colour once it scrolls into view.
-  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
-  const cards = document.querySelectorAll<HTMLElement>('[data-gold-reveal]');
-  if (touch) {
+  onPage((signal) => {
+    const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+    const cards = document.querySelectorAll<HTMLElement>('[data-gold-reveal]');
+    if (!touch) return;
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
         (entries) => {
@@ -322,8 +325,9 @@ const t = {
         { threshold: 0.6 },
       );
       cards.forEach((c) => io.observe(c));
+      signal.addEventListener('abort', () => io.disconnect());
     } else {
       cards.forEach((c) => c.classList.add('is-gold'));
     }
-  }
+  });
 </script>

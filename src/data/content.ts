@@ -148,8 +148,8 @@ export const faqs: { q: L; a: L }[] = [
   {
     q: { ar: 'ما هي منتجات الذهب التي تقدمها كيو آر جولد؟', en: 'What gold products does QR Gold offer?' },
     a: {
-      ar: 'نقدم سبائك بامب السويسرية بأوزان 2.5 و10 و20 غرام وأونصة واحدة (31.103 غرام) و50 و100 غرام، إضافة إلى سبائك التولة (TT Bar)، وسبائك الكيلو، والعملات الذهبية، ومشغولات الذهب عيار 24.',
-      en: 'We offer PAMP Suisse bars in 2.5g, 10g, 20g, 1oz (31.103g), 50g and 100g, plus TT (ten-tola) bars, 1 kilo bars, gold coins and 24K gold ornaments.',
+      ar: 'نقدم سبائك بامب السويسرية بأوزان 2.5 و5 و10 و20 غرام وأونصة واحدة (31.103 غرام) و50 و100 غرام، إضافة إلى سبائك التولة (TT Bar)، وسبائك الكيلو، والعملات الذهبية، ومشغولات الذهب عيار 24.',
+      en: 'We offer PAMP Suisse bars in 2.5g, 5g, 10g, 20g, 1oz (31.103g), 50g and 100g, plus TT (ten-tola) bars, 1 kilo bars, gold coins and 24K gold ornaments.',
     },
   },
   {

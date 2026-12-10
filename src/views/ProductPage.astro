@@ -69,6 +69,7 @@ const description =
               kind={cat.art}
               label={p.artLabel}
               image={p.image}
+              cutout={p.cutout}
               alt={p.name[lang]}
               sizes="(max-width: 900px) 80vw, 460px"
               loading="eager"
@@ -247,6 +248,15 @@ const description =
     aspect-ratio: 1;
     border-radius: 28px;
     box-shadow: 0 30px 60px -28px rgb(60 40 10 / 45%);
+  }
+
+  /* Transparent cut-out: floats over the glow, standing on the plinth */
+  .pd-stage :global(.pv-cut) {
+    position: absolute;
+    inset: 0;
+    padding: 2% 0 12%;
+    box-sizing: border-box;
+    filter: drop-shadow(0 22px 22px rgb(60 40 10 / 35%));
   }
 
   .pd-stage:has(.pv-photo)::before,

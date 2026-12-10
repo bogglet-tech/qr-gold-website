@@ -56,6 +56,8 @@ const t = {
 </div>
 
 <script>
+  import { onPage } from '@/scripts/page';
+
   // Brand palette for the map (bronze night with navy water and gold streets)
   const C = {
     land: '#efe4cf',
@@ -120,7 +122,58 @@ const t = {
     return l;
   }
 
-  async function mount(el: HTMLElement) {
+  const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+  const TILE_ZOOM = 14; // OpenFreeMap's highest vector zoom; the map overzooms from here
+
+  /** Slippy-map tile that contains a coordinate */
+  function tileFor(lat: number, lng: number, z: number) {
+    const n = 2 ** z;
+    const x = Math.floor(((lng + 180) / 360) * n);
+    const r = (lat * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
+    return { x, y };
+  }
+
+  /**
+   * Everything that doesn't depend on the specific map element, started once and shared.
+   * Loads the library and style in parallel, then removes the extra round trip MapLibre would
+   * make for each source's TileJSON by inlining it, and warms the browser cache with the tile
+   * under the pin so it is already on hand when the map first draws.
+   */
+  let prepared: Promise<[typeof import('maplibre-gl'), any]> | undefined;
+  function prepare(lat: number, lng: number) {
+    prepared ??= (async () => {
+      const lib = Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m]) => m);
+      const styleReq = (async () => {
+        const style = await fetch(STYLE_URL).then((r) => r.json());
+        await Promise.all(
+          Object.values<any>(style.sources ?? {}).map(async (src) => {
+            if (src.type !== 'vector' || !src.url) return;
+            try {
+              const tj = await fetch(src.url).then((r) => r.json());
+              delete src.url;
+              Object.assign(src, tj);
+              const { x, y } = tileFor(lat, lng, TILE_ZOOM);
+              const tpl = tj.tiles?.[0] as string | undefined;
+              if (tpl) {
+                // Fire and forget: only fills the HTTP cache
+                fetch(tpl.replace('{z}', String(TILE_ZOOM)).replace('{x}', String(x)).replace('{y}', String(y))).catch(() => {});
+              }
+            } catch {
+              // Leave the source as-is; MapLibre will fetch the TileJSON itself
+            }
+          }),
+        );
+        return style;
+      })();
+      const [mod, style] = await Promise.all([lib, styleReq]);
+      return [mod, style] as [typeof import('maplibre-gl'), any];
+    })();
+    prepared.catch(() => (prepared = undefined)); // allow a retry after a network failure
+    return prepared;
+  }
+
+  async function mount(el: HTMLElement, signal: AbortSignal) {
     const d = el.dataset;
     const lat = Number(d.lat);
     const lng = Number(d.lng);
@@ -128,11 +181,8 @@ const t = {
     const canvas = el.querySelector<HTMLElement>('[data-canvas]')!;
 
     try {
-      const [mod, style] = await Promise.all([
-        import('maplibre-gl'),
-        fetch('https://tiles.openfreemap.org/styles/positron').then((r) => r.json()),
-        import('maplibre-gl/dist/maplibre-gl.css'),
-      ]);
+      const [mod, style] = await prepare(lat, lng);
+      if (signal.aborted) return; // the page was swapped (language switch) while loading
 
       // maplibre-gl ships UMD: the namespace is on .default in builds but not always in dev
       const maplibregl = ((mod as any).default ?? mod) as typeof import('maplibre-gl');
@@ -144,11 +194,14 @@ const t = {
         maplibregl.setRTLTextPlugin(new URL(d.rtl!, location.href).href, true);
       }
 
-      style.layers = style.layers.map((l: Layer) => themeLayer(l, lang));
+      // The prepared style is shared between maps, so theme a private copy
+      const themed = structuredClone(style);
+      themed.layers = themed.layers.map((l: Layer) => themeLayer(l, lang));
 
       const map = new maplibregl.Map({
         container: canvas,
-        style,
+        style: themed,
+        fadeDuration: 120,
         center: [lng, lat],
         zoom: 15.6,
         minZoom: 11,
@@ -163,6 +216,8 @@ const t = {
           'CooperativeGesturesHandler.MobileHelpText': d.gMobile ?? '',
         },
       });
+      // Free the WebGL context when the page is swapped out (browsers only allow a handful)
+      signal.addEventListener('abort', () => map.remove(), { once: true });
       map.touchZoomRotate.disableRotation();
       const rtl = lang === 'ar';
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), rtl ? 'top-left' : 'top-right');
@@ -193,22 +248,38 @@ const t = {
     }
   }
 
-  const maps = document.querySelectorAll<HTMLElement>('[data-themed-map]');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          mount(e.target as HTMLElement);
-        }
-      },
-      { rootMargin: '400px 0px' },
-    );
-    maps.forEach((m) => io.observe(m));
-  } else {
-    maps.forEach(mount);
-  }
+  onPage((signal) => {
+    const maps = document.querySelectorAll<HTMLElement>('[data-themed-map]');
+
+    // Warm up while the browser is idle, so the map is usually ready by the time it scrolls into view.
+    // Skipped on Data Saver / very slow connections, where it waits for the visitor to get close.
+    const conn = (navigator as any).connection;
+    const lean = conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '');
+    if (maps.length && !lean) {
+      const first = maps[0].dataset;
+      const warm = () => prepare(Number(first.lat), Number(first.lng)).catch(() => {});
+      const onIdle = () => ('requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1500));
+      if (document.readyState === 'complete') onIdle();
+      else addEventListener('load', onIdle, { once: true, signal });
+    }
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            io.unobserve(e.target);
+            mount(e.target as HTMLElement, signal);
+          }
+        },
+        { rootMargin: '1200px 0px' },
+      );
+      maps.forEach((m) => io.observe(m));
+      signal.addEventListener('abort', () => io.disconnect());
+    } else {
+      maps.forEach((m) => mount(m, signal));
+    }
+  });
 </script>
 
 <style>
@@ -226,7 +297,7 @@ const t = {
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 0.8s ease;
+    transition: opacity 0.35s ease;
   }
 
   .tmap.is-ready .tmap-canvas {

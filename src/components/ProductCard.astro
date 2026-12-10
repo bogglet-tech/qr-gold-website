@@ -22,6 +22,7 @@ const enquireHref = `${path(lang, '/contact/')}?product=${product.slug}#enquiry`
       kind={cat.art}
       label={product.artLabel}
       image={product.image}
+      cutout={product.cutout}
       alt={product.name[lang]}
       sizes="(max-width: 640px) 90vw, 320px"
     />
@@ -95,6 +96,19 @@ const enquireHref = `${path(lang, '/contact/')}?product=${product.slug}#enquiry`
     position: absolute;
     inset: 0;
     transition: transform 0.8s var(--ease);
+  }
+
+  /* Transparent cut-out: floats in the frame, never cropped */
+  .pcard-media :global(.pv-cut) {
+    position: absolute;
+    inset: 0;
+    padding: 8% 0 6%;
+    box-sizing: border-box;
+    transition: transform 0.6s var(--ease);
+  }
+
+  .pcard:hover .pcard-media :global(.pv-cut) {
+    transform: translateY(-4px) scale(1.03);
   }
 
   .pcard:hover .pcard-media :global(svg) {
