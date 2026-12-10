@@ -183,6 +183,43 @@ const t = {
   }
 
   onPage((signal) => {
+    // Phones: the PAMP cards sit below the headline, so glide down until their bottom edge meets the bottom of the
+    // screen, then let the spread-out animation play where it can be seen. Elsewhere it just plays.
+    const cardsEl = document.querySelector<HTMLElement>('.hero-cards');
+    const narrow = matchMedia('(max-width: 900px)');
+    const intro = (replay = false) => {
+      if (!cardsEl) return;
+      const go = () => cardsEl.classList.add('is-go');
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !narrow.matches || scrollY > 40 || location.hash) {
+        go();
+      } else {
+        if (replay) {
+          // Window was resized down to phone width after loading (e.g. DevTools device mode): hold and replay the entrance
+          cardsEl.classList.remove('is-go');
+          const parts = cardsEl.querySelectorAll<HTMLElement>('.hc');
+          parts.forEach((p) => (p.style.animation = 'none'));
+          void cardsEl.offsetWidth;
+          parts.forEach((p) => p.style.removeProperty('animation'));
+        }
+        const failsafe = window.setTimeout(go, 2500);
+        Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, replay ? 0 : 800))]).then(() => {
+          if (signal.aborted) return;
+          const bar = document.querySelector<HTMLElement>('.action-bar'); // fixed call/WhatsApp bar covers the screen's lower edge
+          const reserve = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
+          const top = cardsEl.getBoundingClientRect().bottom + scrollY - (innerHeight - reserve);
+          if (top < 8) return go();
+          window.scrollTo({ top, behavior: 'smooth' });
+          window.setTimeout(() => {
+            window.clearTimeout(failsafe);
+            go();
+          }, 550);
+        });
+      }
+    };
+    if (cardsEl && !cardsEl.classList.contains('is-go')) intro();
+    narrow.addEventListener('change', (e) => e.matches && intro(true), { signal });
+
     // Tabbed catalogue. Without JS every panel stays visible, one after another.
     for (const list of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
       const tabs = [...list.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
@@ -305,6 +342,14 @@ const t = {
 
     :global(.js) .hero-cards::before {
       animation: hc-fade 1.2s ease-out 0.4s backwards;
+    }
+  }
+
+  /* Phones hold the entrance (cards hidden at the start) until the script has scrolled them into view */
+  @media (prefers-reduced-motion: no-preference) and (max-width: 900px) {
+    :global(.js) .hero-cards:not(.is-go) .hc,
+    :global(.js) .hero-cards:not(.is-go)::before {
+      animation-play-state: paused;
     }
   }
 
