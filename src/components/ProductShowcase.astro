@@ -44,9 +44,7 @@ const cards = categories.map((c) => {
 });
 ---
 
-<section class="pl" aria-labelledby="pl-title" data-pl-root>
-  <div class="pl-run" data-pl-run>
-  <div class="pl-pin" data-pl-pin>
+<section class="pl" aria-labelledby="pl-title">
   <div class="container">
     <header class="pl-head">
       <div>
@@ -95,8 +93,6 @@ const cards = categories.map((c) => {
         ))
       }
     </ul>
-  </div>
-  </div>
   </div>
 </section>
 
@@ -525,33 +521,7 @@ const cards = categories.map((c) => {
     }
   }
 
-  /* Phones: pinned. The section holds still while page scroll slides the cards sideways to the last one,
-     then releases so the page carries on down. (Class added by the script.) */
-  .pl.is-pinned .pl-pin {
-    position: sticky;
-    top: var(--pl-top, 96px);
-  }
-
-  .pl.is-pinned .pl-head {
-    margin-block-end: clamp(8px, 2vh, 24px);
-  }
-
-  .pl.is-pinned .pl-head p {
-    margin-top: 8px;
-  }
-
-  .pl.is-pinned .pl-list {
-    overflow-x: hidden;
-    scroll-snap-type: none;
-    cursor: default;
-    padding-bottom: 14px;
-  }
-
-  @media (max-height: 700px) {
-    .pl.is-pinned .pl-head p {
-      display: none;
-    }
-  }</style>
+</style>
 
 <script>
   import { onPage } from '@/scripts/page';
@@ -575,62 +545,6 @@ const cards = categories.map((c) => {
       list.classList.add('is-in');
     }
 
-    // ---- Phones: page scroll drives the row sideways until the last card, then the page carries on ----
-    const root = document.querySelector<HTMLElement>('[data-pl-root]')!;
-    const run = root.querySelector<HTMLElement>('[data-pl-run]')!;
-    const pin = root.querySelector<HTMLElement>('[data-pl-pin]')!;
-    const mq = matchMedia('(max-width: 760px)');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const coarse = matchMedia('(pointer: coarse)').matches;
-    const rtl = getComputedStyle(list).direction === 'rtl';
-    let pinned = false;
-    let dist = 0;
-    let pinTop = 0;
-    let lastW = 0;
-    let lastH = 0;
-
-    const scrolled = () => Math.min(Math.max(pinTop - run.getBoundingClientRect().top, 0), dist);
-    const sync = () => {
-      if (pinned) list.scrollLeft = (rtl ? -1 : 1) * scrolled();
-    };
-    const measure = () => {
-      lastW = innerWidth;
-      lastH = innerHeight;
-      run.style.height = '';
-      pinned = false;
-      root.classList.add('is-pinned'); // measure in the compact, pinned state
-      const header = document.querySelector<HTMLElement>('.site-header');
-      const headerH = header?.getBoundingClientRect().height ?? 68;
-      const max = list.scrollWidth - list.clientWidth;
-      const h = pin.offsetHeight;
-      if (!mq.matches || reduce || max < 24 || innerHeight < 420) {
-        root.classList.remove('is-pinned');
-        return;
-      }
-      const bar = document.querySelector<HTMLElement>('.action-bar'); // fixed call/WhatsApp bar on phones
-      const reserve = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
-      pinTop = Math.max(Math.min(headerH + 12, innerHeight - reserve - h - 8), headerH - 80);
-      dist = max;
-      pinned = true;
-      pin.style.setProperty('--pl-top', `${pinTop}px`);
-      run.style.height = `${h + dist}px`;
-      sync();
-    };
-
-    window.addEventListener('scroll', sync, { passive: true, signal });
-    window.addEventListener(
-      'resize',
-      () => {
-        // Height changes only matter on desktop windows (mobile URL-bar show/hide fires resize too)
-        if (innerWidth !== lastW || (!coarse && innerHeight !== lastH)) measure();
-      },
-      { signal },
-    );
-    mq.addEventListener('change', measure, { signal });
-    measure();
-    document.fonts?.ready.then(() => {
-      if (!signal.aborted) measure();
-    });
     // Mouse drag to scroll the row (touch already scrolls natively)
     let startX = 0;
     let startLeft = 0;
@@ -640,7 +554,7 @@ const cards = categories.map((c) => {
     list.addEventListener(
       'pointerdown',
       (e) => {
-        if (pinned || e.pointerType !== 'mouse' || e.button !== 0 || list.scrollWidth <= list.clientWidth + 2) return;
+        if (e.pointerType !== 'mouse' || e.button !== 0 || list.scrollWidth <= list.clientWidth + 2) return;
         dragging = true;
         moved = false;
         startX = e.clientX;

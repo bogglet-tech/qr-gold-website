@@ -198,8 +198,6 @@ const motes = [
 
   <!-- ============ PAMP WEIGHTS ROW (weight-scale carousel) ============ -->
   <section class="weights-sec" aria-labelledby="weights-title" data-wcarousel>
-    <div class="wpin-run" data-wrun>
-    <div class="wpin" data-wpin>
     <div class="container">
       <div class="row-head">
         <h2 id="weights-title" class="row-title">{t.weightsTitle[lang]}</h2>
@@ -261,8 +259,6 @@ const motes = [
         }
         </ol>
       </div>
-    </div>
-    </div>
     </div>
   </section>
 
@@ -1224,62 +1220,6 @@ const motes = [
     outline-offset: 3px;
   }
 
-  /* Pinned mode (class added by script): the section holds still while page scroll slides the cards sideways,
-     then releases so the page carries on down once the last weight has been seen */
-  .weights-sec.is-pinned .wpin {
-    position: sticky;
-    top: var(--wpin-top, 96px);
-  }
-
-  .weights-sec.is-pinned .weights {
-    overflow-x: hidden;
-    scroll-snap-type: none;
-    cursor: default;
-  }
-
-  /* The script slides the cards with --wx (own compositor layers = no repaint while scrolling) */
-  .weights-sec.is-pinned .weights > * {
-    transform: translate3d(var(--wx, 0px), 0, 0);
-    will-change: transform;
-    transition: box-shadow 0.4s var(--ease); /* no transform transition: the script eases the movement itself */
-  }
-
-  .weights-sec.is-pinned .weights > *:hover {
-    transform: translate3d(var(--wx, 0px), -4px, 0);
-  }
-
-  /* Compact on short screens so the whole block stays in view while pinned */
-  .weights-sec.is-pinned .row-head {
-    margin-block-end: clamp(12px, 3vh, 40px);
-  }
-
-  .weights-sec.is-pinned .row-title {
-    font-size: clamp(1.9rem, min(4.4vw, 8vh), 3.8rem);
-  }
-
-  :lang(ar) .weights-sec.is-pinned .row-title {
-    font-size: clamp(1.7rem, min(3.6vw, 7vh), 3rem);
-  }
-
-  .weights-sec.is-pinned .wcard-art {
-    aspect-ratio: auto;
-    height: clamp(150px, 34vh, 281px);
-  }
-
-  @media (max-width: 640px) {
-    .weights-sec.is-pinned .wcard-art {
-      height: clamp(140px, 29vh, 250px);
-    }
-  }
-
-  .weights-sec.is-pinned .weights {
-    padding-block-end: clamp(8px, 2vh, 24px);
-  }
-
-  .weights-sec.is-pinned .wscale {
-    margin-top: clamp(4px, 1.5vh, 14px);
-  }
-
   /* ================= STATEMENT ================= */  .statement {
     position: relative;
     overflow: hidden;
@@ -1961,7 +1901,7 @@ const motes = [
 <script>
   import { onPage } from '@/scripts/page';
 
-  onPage((signal) => {
+  onPage(() => {
     // ---- PAMP weight carousel: buttons, drag-to-scroll and the weight scale ----
     for (const root of document.querySelectorAll<HTMLElement>('[data-wcarousel]')) {
       const track = root.querySelector<HTMLElement>('[data-wtrack]')!;
@@ -1974,81 +1914,11 @@ const motes = [
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
 
-      const run = root.querySelector<HTMLElement>('[data-wrun]')!;
-      const pin = root.querySelector<HTMLElement>('[data-wpin]')!;
-      let pinned = false;
-      let dist = 0; // sideways travel in px = vertical scroll the pin lasts for
-      let pinTop = 0;
-      let lastW = 0;
-      let lastH = 0;
-      const coarse = matchMedia('(pointer: coarse)').matches;
-
-      const scrolled = () => Math.min(Math.max(pinTop - run.getBoundingClientRect().top, 0), dist);
-
-      // Page scroll drives the cards sideways with a compositor transform (not scrollLeft) and a little easing,
-      // so the glide stays smooth and in step with the pinned section instead of stepping behind it.
-      let target = 0;
-      let cur = 0;
-      let glide = 0;
-      const paint = () => track.style.setProperty('--wx', `${(rtl ? 1 : -1) * cur}px`);
-      const frame = () => {
-        glide = 0;
-        const d = target - cur;
-        cur = Math.abs(d) < 0.4 ? target : cur + d * 0.22;
-        paint();
-        update();
-        if (cur !== target) glide = requestAnimationFrame(frame);
-      };
-      const sync = (instant = false) => {
-        if (!pinned) return;
-        target = scrolled();
-        if (instant === true) {
-          cur = target;
-          paint();
-          return;
-        }
-        if (!glide) glide = requestAnimationFrame(frame);
-      };
-
-      const measure = () => {
-        lastW = innerWidth;
-        run.style.height = '';
-        pinned = false;
-        // Measure the cards at rest (a transform would change scrollWidth)
-        target = cur = 0;
-        track.style.removeProperty('--wx');
-        track.scrollLeft = 0;
-        // Pin first so the compact short-screen styles are what we measure
-        root.classList.add('is-pinned');
-        const header = document.querySelector<HTMLElement>('.site-header');
-        const headerH = header?.getBoundingClientRect().height ?? 84;
-        const max = track.scrollWidth - track.clientWidth;
-        const h = pin.offsetHeight;
-        if (reduce || max < 24 || innerHeight < 420) {
-          root.classList.remove('is-pinned');
-          return;
-        }
-        // Sit just under the header; on short screens slide up so the cards and weight scale stay fully visible
-        const bar = document.querySelector<HTMLElement>('.action-bar'); // fixed call/WhatsApp bar on phones
-        const reserve = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
-        pinTop = Math.max(Math.min(headerH + 12, innerHeight - reserve - h - 8), headerH - 80);
-        dist = max;
-        pinned = true;
-        pin.style.setProperty('--wpin-top', `${pinTop}px`);
-        run.style.height = `${h + dist}px`;
-        sync(true);
-      };
-      // Buttons and ticks move the page (which moves the cards) so everything stays in step
-      const slide = (amount: number) => {
-        const target = Math.min(Math.max(scrolled() + amount, 0), dist);
-        window.scrollBy({ top: target - (pinTop - run.getBoundingClientRect().top), behavior });
-      };
-
       const step = () => cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
 
       const update = () => {
         const max = track.scrollWidth - track.clientWidth;
-        const pos = pinned ? target : Math.abs(track.scrollLeft);
+        const pos = Math.abs(track.scrollLeft);
         prev.disabled = pos <= 2;
         next.disabled = pos >= max - 2;
 
@@ -2068,8 +1938,7 @@ const motes = [
         band.style.setProperty('--band-size', `${((last - first + 1) / cards.length) * 100}%`);
       };
 
-      const go = (dir: 1 | -1) =>
-        pinned ? slide(dir * step()) : track.scrollBy({ left: dir * step() * (rtl ? -1 : 1), behavior });
+      const go = (dir: 1 | -1) => track.scrollBy({ left: dir * step() * (rtl ? -1 : 1), behavior });
       prev.addEventListener('click', () => go(-1));
       next.addEventListener('click', () => go(1));
       ticks.forEach((t, i) =>
@@ -2080,8 +1949,7 @@ const motes = [
           const tr = track.getBoundingClientRect();
           const cr = target.getBoundingClientRect();
           const delta = rtl ? cr.right - (tr.right - edge) : cr.left - (tr.left + edge);
-          if (pinned) slide(delta * (rtl ? -1 : 1));
-          else track.scrollBy({ left: delta, behavior });
+          track.scrollBy({ left: delta, behavior });
         }),
       );
 
@@ -2090,7 +1958,7 @@ const motes = [
       let startScroll = 0;
       let dragged = false;
       track.addEventListener('pointerdown', (e) => {
-        if (pinned || e.pointerType !== 'mouse' || e.button !== 0) return;
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
         startX = e.clientX;
         startScroll = track.scrollLeft;
         dragged = false;
@@ -2132,19 +2000,6 @@ const motes = [
       track.addEventListener('scroll', () => {
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(update);
-      });
-      window.addEventListener('scroll', () => sync(), { passive: true, signal });
-      window.addEventListener('resize', () => {
-        // Height changes only matter on desktop windows (mobile URL-bar show/hide fires resize too)
-        if (innerWidth !== lastW || (!coarse && innerHeight !== lastH)) measure();
-        update();
-      }, { signal });
-      measure();
-      document.fonts?.ready.then(() => {
-        if (!signal.aborted) {
-          measure();
-          update();
-        }
       });
       update();
     }
