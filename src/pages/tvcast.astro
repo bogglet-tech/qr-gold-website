@@ -193,17 +193,17 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
 
   /* price flash on each live tick (class toggled by gold-rate.ts) */
   @keyframes tv-up {
-    0% { color: #8ff0bd; }
-    100% { color: #e9d49a; }
+    0%, 55% { color: #2dff8f; text-shadow: 0 0 0.35em rgb(45 255 143 / 70%), 0 0 0.9em rgb(45 255 143 / 35%); }
+    100% { color: #e9d49a; text-shadow: 0 0 0 transparent; }
   }
 
   @keyframes tv-down {
-    0% { color: #ffab9c; }
-    100% { color: #e9d49a; }
+    0%, 55% { color: #ff4f3a; text-shadow: 0 0 0.35em rgb(255 79 58 / 70%), 0 0 0.9em rgb(255 79 58 / 35%); }
+    100% { color: #e9d49a; text-shadow: 0 0 0 transparent; }
   }
 
-  .tv .flash-up { animation: tv-up 0.7s ease-out; }
-  .tv .flash-down { animation: tv-down 0.7s ease-out; }
+  .tv .flash-up { animation: tv-up 1.2s ease-out; }
+  .tv .flash-down { animation: tv-down 1.2s ease-out; }
 
   .tv {
     /* one unit scales with whichever screen edge is tighter, so it fits any TV (16:9 down to 4:3) */
