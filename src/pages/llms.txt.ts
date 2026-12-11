@@ -31,6 +31,7 @@ ${products.map((p) => `- [${p.name.en}](${u(`/en/products/${p.slug}/`)}): ${p.we
 ## Pages
 - [Home (Arabic)](${u('/')}) · [Home (English)](${u('/en/')})
 - [Products](${u('/en/products/')})
+- [Live gold rate in Qatar (QAR)](${u('/en/gold-rate/')})
 - [Why invest in gold](${u('/en/why-gold/')})
 - [About](${u('/en/about/')})
 - [Contact & enquiries](${u('/en/contact/')})

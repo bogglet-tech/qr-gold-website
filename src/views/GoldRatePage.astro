@@ -1,0 +1,1267 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import CtaBand from '@/components/CtaBand.astro';
+import Icon from '@/components/Icon.astro';
+import { path, type Lang } from '@/i18n';
+import { ui } from '@/i18n/ui';
+import { breadcrumbSchema } from '@/lib/schema';
+import { snapshot } from '@/lib/gold-snapshot';
+import { digitsFor, fmtNumber, fmtPct, priceOf, sparkPaths, units, type UnitId } from '@/lib/gold';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const site = Astro.site!;
+
+const t = {
+  title: { ar: 'سعر الذهب في قطر اليوم — أسعار مباشرة بالريال القطري', en: 'Gold Rate in Qatar Today — Live Gold Price in QAR' },
+  description: {
+    ar: 'سعر الذهب المباشر في قطر بالريال القطري: عيار 24 و22 و21 و18 للغرام والتولة والأونصة والكيلو، مع رسم بياني تفاعلي وحاسبة لقيمة الذهب من كيو آر جولد في الدوحة.',
+    en: 'Live gold price in Qatar in Qatari riyals — 24K, 22K, 21K and 18K per gram, tola, ounce and kilo, with an interactive price chart and gold value calculator from QR Gold, Doha.',
+  },
+  eyebrow: { ar: 'السوق المباشر', en: 'Live Market' },
+  h1a: { ar: 'سعر الذهب', en: 'Gold Rate' },
+  h1b: { ar: 'في قطر اليوم', en: 'in Qatar Today' },
+  lead: {
+    ar: 'أسعار الذهب المباشرة بالريال القطري، تُحدَّث كل 30 ثانية — مع رسوم بيانية لجميع الأعيار وحاسبة سريعة لقيمة ذهبك.',
+    en: 'Live gold prices in Qatari riyals, refreshed every 30 seconds — with charts, every karat and a quick calculator for the value of your gold.',
+  },
+  viewChart: { ar: 'عرض الرسم البياني', en: 'View live chart' },
+  live: { ar: 'مباشر', en: 'Live' },
+  closed: { ar: 'السوق مغلق — آخر سعر', en: 'Market closed — last price' },
+  card24: { ar: 'ذهب عيار 24 · للغرام', en: 'Gold 24K · per gram' },
+  qar: { ar: 'ر.ق', en: 'QAR' },
+  daily: { ar: 'التغيّر اليومي', en: 'Daily change' },
+  updated: { ar: 'آخر تحديث', en: 'Updated' },
+  doha: { ar: 'بتوقيت الدوحة', en: 'Doha time' },
+  perGram: { ar: 'للغرام', en: 'per gram' },
+
+  chartEyebrow: { ar: 'الرسم البياني', en: 'Price chart' },
+  chartTitle: { ar: 'تاريخ سعر الذهب بالريال القطري', en: 'Gold price history in QAR' },
+  chartLead: {
+    ar: 'مرّر المؤشر أو اسحب على الرسم لقراءة سعر أي يوم. بدّل المدة والوحدة والعيار كما تشاء.',
+    en: 'Hover or drag across the chart to read the price at any moment. Switch the range, unit and karat as you like.',
+  },
+  chartLabel: { ar: 'رسم بياني لسعر الذهب', en: 'Gold price chart' },
+  change: { ar: 'التغيّر', en: 'Change' },
+  high: { ar: 'الأعلى', en: 'High' },
+  low: { ar: 'الأدنى', en: 'Low' },
+  start: { ar: 'البداية', en: 'Start' },
+  all: { ar: 'الكل', en: 'MAX' },
+  currency: { ar: 'العملة', en: 'Currency' },
+  unit: { ar: 'الوحدة', en: 'Unit' },
+  karat: { ar: 'العيار', en: 'Karat' },
+  range: { ar: 'المدة', en: 'Range' },
+  chartNote: {
+    ar: 'الرسم مبني على الإغلاقات اليومية لعقود الذهب الآجلة (COMEX) بعد مطابقتها مع السعر الفوري؛ يُحدَّث السجل يومياً.',
+    en: 'The chart uses daily closes of COMEX gold futures aligned to the spot price; the history is refreshed daily.',
+  },
+
+  tableEyebrow: { ar: 'حسب العيار', en: 'By karat' },
+  tableTitle: { ar: 'سعر الذهب في قطر حسب العيار والوحدة', en: 'Gold price in Qatar by karat and unit' },
+  tableLead: {
+    ar: 'قيمة الذهب الخام بسعر السوق الفوري اليوم. تُسعَّر الأعيار 22 و21 و18 بحسب نقائها.',
+    en: 'The raw gold value at today’s spot price. 22K, 21K and 18K are priced by their purity.',
+  },
+  karatCol: { ar: 'العيار', en: 'Karat' },
+  units: {
+    gram: { ar: 'غرام', en: 'Gram' },
+    tola: { ar: 'تولة', en: 'Tola' },
+    oz: { ar: 'أونصة', en: 'Ounce' },
+    kg: { ar: 'كيلو', en: 'Kilo' },
+  } as Record<UnitId, { ar: string; en: string }>,
+  purity: { ar: 'نقاء', en: 'purity' },
+
+  calcTitle: { ar: 'كم تبلغ قيمة ذهبك؟', en: 'What is your gold worth?' },
+  calcLead: { ar: 'أدخل الوزن واختر العيار لتعرف قيمته بسعر السوق اليوم.', en: 'Enter the weight and karat to see its value at today’s market price.' },
+  weight: { ar: 'الوزن', en: 'Weight' },
+  worth: { ar: 'القيمة بسعر اليوم', en: 'Value at today’s spot price' },
+  worthNote: {
+    ar: 'تقديرية — سعر البيع والشراء الفعلي يخضع لخصومات وعلاوات التاجر.',
+    en: 'Indicative — the actual buy/sell price depends on the dealer’s deductions and premiums.',
+  },
+  askPrice: { ar: 'اطلب سعر الشراء والبيع', en: 'Ask for our buy / sell price' },
+
+  perfEyebrow: { ar: 'الأداء', en: 'Performance' },
+  perfTitle: { ar: 'كيف أدّى الذهب عبر الزمن', en: 'How gold has performed' },
+  perf: {
+    '1M': { ar: 'شهر', en: '1 month' },
+    '6M': { ar: '6 أشهر', en: '6 months' },
+    YTD: { ar: 'منذ بداية العام', en: 'This year' },
+    '1Y': { ar: 'سنة', en: '1 year' },
+    '5Y': { ar: '5 سنوات', en: '5 years' },
+    '10Y': { ar: '10 سنوات', en: '10 years' },
+  } as Record<string, { ar: string; en: string }>,
+
+  info: [
+    {
+      icon: 'globe' as const,
+      t: { ar: 'مصدر السعر', en: 'Where the price comes from' },
+      d: {
+        ar: 'سعر الأوقية الفوري العالمي مباشرةً، محوَّلاً إلى الريال القطري وفق سعر الربط الرسمي 3.64 ريال للدولار.',
+        en: 'The live international spot price per troy ounce, converted to Qatari riyals at the official peg of 3.64 QAR per US dollar.',
+      },
+    },
+    {
+      icon: 'tag' as const,
+      t: { ar: 'السعر الفوري وسعر المتجر', en: 'Spot price vs. shop price' },
+      d: {
+        ar: 'هذا هو السعر الخام. تُضاف علاوة بسيطة أو أجور صياغة على السبائك والعملات والمشغولات — تواصل معنا لمعرفة سعر اليوم بدقة.',
+        en: 'This is the raw gold price. Bars, coins and ornaments carry a small premium or making charge — contact us for today’s exact price.',
+      },
+    },
+    {
+      icon: 'clock' as const,
+      t: { ar: 'ساعات السوق', en: 'Market hours' },
+      d: {
+        ar: 'يُتداول الذهب على مدار الساعة من الاثنين إلى الجمعة. وفي عطلة نهاية الأسبوع يظهر آخر سعر في الأسبوع.',
+        en: 'Gold trades around the clock from Monday to Friday. At the weekend the last price of the week is shown.',
+      },
+    },
+  ],
+  disclaimer: {
+    ar: 'الأسعار استرشادية للاطلاع فقط وليست عرضاً للبيع أو الشراء.',
+    en: 'Prices are indicative and for information only — they are not an offer to buy or sell.',
+  },
+};
+
+// First paint: the stored price, replaced by the live one as soon as it arrives
+const usd = snapshot.usd;
+const change = snapshot.ref ? usd / snapshot.ref - 1 : 0;
+const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
+const spark = sparkPaths(snapshot.month, 600, 160, 8);
+const karatRows = [24, 22, 21, 18, 14];
+const unitCols = units.map((u) => u.id);
+const ranges = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', '10Y', 'MAX'];
+const num = (v: number, digits = 2) => fmtNumber(v, digits);
+---
+
+<BaseLayout
+  lang={lang}
+  route="/gold-rate/"
+  title={t.title[lang]}
+  description={t.description[lang]}
+  jsonLd={[
+    breadcrumbSchema([
+      { name: ui.nav.home[lang], url: new URL(path(lang, '/'), site).href },
+      { name: ui.nav.goldRate[lang], url: new URL(path(lang, '/gold-rate/'), site).href },
+    ]),
+  ]}
+>
+  <PageHero eyebrow={t.eyebrow[lang]} title={t.h1a[lang]} accent={t.h1b[lang]} lead={t.lead[lang]}>
+    <a class="btn btn--gold" href="#chart">
+      {t.viewChart[lang]}
+      <Icon name="arrow" size={18} flip />
+    </a>
+    <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.latestPrice[lang]}</a>
+
+    <div slot="visual" class="live-card" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
+      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} hidden></span>
+      <div class="lc-top">
+        <span class="lc-status">
+          <i class="lc-dot" aria-hidden="true"></i>
+          <span data-gold-status data-live={t.live[lang]} data-closed={t.closed[lang]}></span>
+        </span>
+        <span class="lc-k">{t.card24[lang]}</span>
+      </div>
+      <div class="lc-price">
+        <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(usd, 'gram', 24))}</strong>
+        <span class="lc-cur">{t.qar[lang]}</span>
+      </div>
+      <div class="lc-row">
+        <span class="lc-chg ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
+        <span class="lc-sub">{t.daily[lang]}</span>
+      </div>
+      <svg class="lc-spark" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lc-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#e4c47f" stop-opacity=".35"></stop>
+            <stop offset="1" stop-color="#e4c47f" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+        <path d={spark.area} fill="url(#lc-fill)"></path>
+        <path d={spark.line} fill="none" stroke="#e8c874" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></path>
+      </svg>
+      <ul class="lc-karats">
+        {
+          [22, 21, 18].map((k) => (
+            <li>
+              <span class="ltr">{k}K</span>
+              <strong class="ltr" data-gold-price data-karat={k} data-unit="gram">{num(priceOf(usd, 'gram', k))}</strong>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="lc-foot">
+        {t.updated[lang]}: <span class="ltr" data-gold-updated></span> · {t.doha[lang]}
+      </p>
+    </div>
+  </PageHero>
+
+  <!-- ============ CHART ============ -->
+  <section class="section gr-chart" id="chart" aria-labelledby="chart-title">
+    <div class="container">
+      <SectionHead id="chart-title" eyebrow={t.chartEyebrow[lang]} title={t.chartTitle[lang]} lead={t.chartLead[lang]} />
+
+      <div class="gc reveal" data-gold-chart aria-label={t.chartLabel[lang]}>
+        <div class="gc-top">
+          <div class="gc-now" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
+            <span class="gc-now-k">{t.card24[lang]}</span>
+            <span class="gc-now-v">
+              <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(usd, 'gram', 24))}</strong>
+              <em>{t.qar[lang]}</em>
+              <span class="gc-chip ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
+            </span>
+          </div>
+
+          <div class="gc-controls">
+            <div class="seg seg--scroll" role="group" aria-label={t.range[lang]}>
+              {
+                ranges.map((r) => (
+                  <button type="button" data-gc-range={r} aria-pressed={r === '1Y' ? 'true' : 'false'}>
+                    <span class="ltr">{r === 'MAX' ? t.all[lang] : r}</span>
+                  </button>
+                ))
+              }
+            </div>
+            <div class="gc-opts">
+              <div class="seg" role="group" aria-label={t.unit[lang]}>
+                {
+                  unitCols.map((u) => (
+                    <button type="button" data-gc-unit={u} aria-pressed={u === 'gram' ? 'true' : 'false'}>
+                      {t.units[u][lang]}
+                    </button>
+                  ))
+                }
+              </div>
+              <div class="seg" role="group" aria-label={t.karat[lang]}>
+                {
+                  [24, 22, 21, 18].map((k) => (
+                    <button type="button" data-gc-karat={k} aria-pressed={k === 24 ? 'true' : 'false'}>
+                      <span class="ltr">{k}K</span>
+                    </button>
+                  ))
+                }
+              </div>
+              <div class="seg" role="group" aria-label={t.currency[lang]}>
+                <button type="button" data-gc-cur="QAR" aria-pressed="true"><span class="ltr">QAR</span></button>
+                <button type="button" data-gc-cur="USD" aria-pressed="false"><span class="ltr">USD</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gc-plot">
+          <div class="gc-canvas" data-gc-canvas>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+              <path d={spark.area} fill="#e4c47f" fill-opacity=".18"></path>
+              <path d={spark.line} fill="none" stroke="#c99a45" stroke-width="2.2" vector-effect="non-scaling-stroke"></path>
+            </svg>
+          </div>
+          <div class="gc-tip" data-gc-tip hidden></div>
+        </div>
+
+        <dl class="gc-stats">
+          <div><dt>{t.change[lang]}</dt><dd class="ltr" data-gc-stat="change">—</dd></div>
+          <div><dt>{t.start[lang]}</dt><dd class="ltr" data-gc-stat="open">—</dd></div>
+          <div><dt>{t.high[lang]}</dt><dd class="ltr" data-gc-stat="high">—</dd></div>
+          <div><dt>{t.low[lang]}</dt><dd class="ltr" data-gc-stat="low">—</dd></div>
+        </dl>
+        <p class="gc-note">{t.chartNote[lang]}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TABLE + CALCULATOR ============ -->
+  <section class="section section--tint" aria-labelledby="rates-title">
+    <div class="container rates-grid">
+      <div class="rates-main">
+        <SectionHead id="rates-title" eyebrow={t.tableEyebrow[lang]} title={t.tableTitle[lang]} lead={t.tableLead[lang]} />
+        <div class="rates-scroll reveal" data-gold-table>
+          <table class="rates">
+            <thead>
+              <tr>
+                <th scope="col">{t.karatCol[lang]}</th>
+                {unitCols.map((u) => <th scope="col">{t.units[u][lang]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                karatRows.map((k) => (
+                  <tr>
+                    <th scope="row">
+                      <span class="ltr">{k}K</span>
+                      <small class="ltr">{((k / 24) * 100).toFixed(1)}%</small>
+                    </th>
+                    {unitCols.map((u) => (
+                      <td class="ltr"><span data-gold-price data-karat={k} data-unit={u}>{num(priceOf(usd, u, k), digitsFor(u))}</span></td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="rates-cap">{t.qar[lang]} · {t.doha[lang]}</p>
+      </div>
+
+      <aside class="calc reveal" data-gold-calc aria-labelledby="calc-title">
+        <h3 id="calc-title">{t.calcTitle[lang]}</h3>
+        <p>{t.calcLead[lang]}</p>
+        <label class="calc-field">
+          <span>{t.weight[lang]}</span>
+          <input type="text" inputmode="decimal" value="10" data-calc-weight autocomplete="off" />
+        </label>
+        <div class="seg seg--calc" role="group" aria-label={t.unit[lang]}>
+          {
+            unitCols.map((u) => (
+              <button type="button" data-calc-unit={u} aria-pressed={u === 'gram' ? 'true' : 'false'}>
+                {t.units[u][lang]}
+              </button>
+            ))
+          }
+        </div>
+        <div class="seg seg--calc" role="group" aria-label={t.karat[lang]}>
+          {
+            [24, 22, 21, 18].map((k) => (
+              <button type="button" data-calc-karat={k} aria-pressed={k === 24 ? 'true' : 'false'}>
+                <span class="ltr">{k}K</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="calc-out">
+          <span>{t.worth[lang]}</span>
+          <strong><span class="ltr" data-calc-out>{num(priceOf(usd, 'gram', 24) * 10)}</span> <em>{t.qar[lang]}</em></strong>
+          <small class="ltr">≈ USD <span data-calc-usd>{num((priceOf(usd, 'gram', 24) * 10) / 3.64)}</span></small>
+        </div>
+        <p class="calc-note">{t.worthNote[lang]}</p>
+        <a class="btn btn--gold btn--block" href={`${path(lang, '/contact/')}#enquiry`}>
+          {t.askPrice[lang]}
+          <Icon name="arrow" size={18} flip />
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ PERFORMANCE ============ -->
+  <section class="section" aria-labelledby="perf-title">
+    <div class="container">
+      <SectionHead id="perf-title" eyebrow={t.perfEyebrow[lang]} title={t.perfTitle[lang]} center />
+      <div class="perf reveal" data-gold-perf>
+        {
+          Object.keys(t.perf).map((k) => (
+            <div class="perf-tile" data-perf={k}>
+              <span class="perf-k">{t.perf[k][lang]}</span>
+              <strong class="ltr" data-perf-val>—</strong>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INFO ============ -->
+  <section class="section section--tint">
+    <div class="container">
+      <ul class="info">
+        {
+          t.info.map((i) => (
+            <li class="reveal">
+              <span class="info-ico"><Icon name={i.icon} size={22} /></span>
+              <h3>{i.t[lang]}</h3>
+              <p>{i.d[lang]}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="disclaimer">{t.disclaimer[lang]}</p>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} />
+</BaseLayout>
+
+<script>
+  import '@/scripts/gold-rate';
+</script>
+
+<style>
+  /* ---------- hero live card ---------- */
+  .live-card {
+    --up: #3ccf7d;
+    --down: #ff7b6b;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: grid;
+    gap: 14px;
+    max-width: 470px;
+    margin-inline: auto;
+    padding: clamp(22px, 3vw, 32px);
+    border-radius: 26px;
+    color: #e9e2d2;
+    background:
+      radial-gradient(70% 80% at 85% 0%, rgb(226 194 122 / 22%), transparent 60%),
+      linear-gradient(150deg, #14224f, #0b173d 62%, #0a1230);
+    box-shadow: var(--shadow-lg), inset 0 0 0 1px rgb(226 194 122 / 28%);
+    direction: ltr;
+    text-align: start;
+  }
+
+  :lang(ar) .live-card {
+    direction: rtl;
+  }
+
+  .lc-spark {
+    display: block;
+    width: 100%;
+    height: 64px;
+    margin-block: 2px;
+    overflow: visible;
+  }
+
+  .lc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .lc-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .lc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #8d93a6;
+  }
+
+  .lc-status:has(.is-live) .lc-dot {
+    background: var(--up);
+    box-shadow: 0 0 0 0 rgb(60 207 125 / 60%);
+    animation: pulse 1.8s infinite;
+  }
+
+  @keyframes pulse {
+    70% {
+      box-shadow: 0 0 0 9px rgb(60 207 125 / 0%);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(60 207 125 / 0%);
+    }
+  }
+
+  .lc-k {
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #cdbf9f;
+  }
+
+  :lang(ar) .lc-k {
+    letter-spacing: 0;
+  }
+
+  .lc-price {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .lc-price strong {
+    font-family: var(--font-display);
+    font-size: clamp(3.2rem, 7vw, 4.6rem);
+    line-height: 1;
+    font-weight: 600;
+    background: linear-gradient(180deg, #fff2c8, #e2b85d 70%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .lc-cur {
+    font-size: 1.05rem;
+    color: #cdbf9f;
+  }
+
+  .lc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .lc-chg,
+  .gc-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .lc-chg.is-up {
+    color: var(--up);
+    background: rgb(60 207 125 / 14%);
+  }
+
+  .lc-chg.is-down {
+    color: var(--down);
+    background: rgb(255 123 107 / 14%);
+  }
+
+  .lc-sub {
+    font-size: 0.85rem;
+    color: #aeb4c8;
+  }
+
+  .lc-karats {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .lc-karats li {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 6%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  }
+
+  .lc-karats li span {
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: #cdbf9f;
+  }
+
+  .lc-karats li strong {
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+
+  .lc-foot {
+    font-size: 0.78rem;
+    color: #8f97b0;
+  }
+
+  /* ---------- chart panel ---------- */
+  .gr-chart {
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+
+  .gc {
+    --up: #1c8f55;
+    --down: #c8402f;
+    display: grid;
+    gap: 18px;
+    padding: clamp(16px, 2.6vw, 30px);
+    border-radius: 26px;
+    background: linear-gradient(180deg, var(--surface), var(--surface-2));
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+  }
+
+  .gc-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 28px;
+  }
+
+  .gc-now {
+    display: grid;
+    gap: 2px;
+  }
+
+  .gc-now-k {
+    font-size: 0.8rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :lang(ar) .gc-now-k {
+    letter-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  .gc-now-v {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .gc-now-v strong {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+    line-height: 1;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .gc-now-v em {
+    font-style: normal;
+    color: var(--muted);
+  }
+
+  .gc-chip {
+    color: var(--muted);
+    background: var(--bg-2);
+  }
+
+  .gc-chip.is-up {
+    color: var(--up);
+    background: rgb(28 143 85 / 12%);
+  }
+
+  .gc-chip.is-down {
+    color: var(--down);
+    background: rgb(200 64 47 / 12%);
+  }
+
+  .gc-controls {
+    display: grid;
+    gap: 10px;
+    justify-items: end;
+    max-width: 100%;
+  }
+
+  .gc-opts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* segmented control */
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    max-width: 100%;
+  }
+
+  .seg--scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .seg--scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .seg button {
+    flex: none;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: transparent;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      box-shadow 0.25s;
+  }
+
+  .seg button:hover {
+    color: var(--ink);
+    background: rgb(255 255 255 / 60%);
+  }
+
+  .seg button[aria-pressed='true'] {
+    color: #fff;
+    background: var(--gold-grad);
+    box-shadow: 0 6px 14px -8px rgb(120 80 20 / 70%);
+  }
+
+  .seg button:focus-visible {
+    outline: 2px solid var(--gold-500);
+    outline-offset: 2px;
+  }
+
+  .gc-plot {
+    position: relative;
+  }
+
+  .gc-canvas {
+    position: relative;
+    height: clamp(260px, 38vw, 400px);
+    direction: ltr;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+
+  .gc-canvas > :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .gc-canvas :global(.gc-grid) {
+    stroke: var(--line);
+    stroke-dasharray: 3 5;
+    stroke-width: 1;
+  }
+
+  .gc-canvas :global(.gc-ylab),
+  .gc-canvas :global(.gc-xlab) {
+    font: 500 11px var(--font-body);
+    fill: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gc-canvas :global(.gc-mark) {
+    stroke: #fff;
+    stroke-width: 1.5;
+  }
+
+  .gc-canvas :global(.gc-mark--hi) {
+    fill: var(--up);
+  }
+
+  .gc-canvas :global(.gc-mark--lo) {
+    fill: var(--down);
+  }
+
+  .gc-canvas :global(.gc-mlab) {
+    font: 600 11px var(--font-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gc-canvas :global(.gc-mlab--hi) {
+    fill: var(--up);
+  }
+
+  .gc-canvas :global(.gc-mlab--lo) {
+    fill: var(--down);
+  }
+
+  .gc-canvas :global(.gc-dot) {
+    fill: #b38236;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  .gc-canvas :global(.gc-pulse) {
+    fill: rgb(179 130 54 / 28%);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gc-pulse 2s ease-out infinite;
+  }
+
+  .gc-canvas :global(.gc-cline) {
+    stroke: #b38236;
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  .gc-canvas :global(.gc-chover) {
+    fill: #fff;
+    stroke: #b38236;
+    stroke-width: 2.5;
+  }
+
+  .gc-canvas :global(.is-drawing .gc-line) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: gc-draw 1.1s var(--ease) forwards;
+  }
+
+  .gc-canvas :global(.is-drawing .gc-area) {
+    opacity: 0;
+    animation: gc-fade 0.9s ease-out 0.5s forwards;
+  }
+
+  .gc-canvas :global(.is-drawing .gc-now),
+  .gc-canvas :global(.is-drawing .gc-mark),
+  .gc-canvas :global(.is-drawing .gc-mlab) {
+    opacity: 0;
+    animation: gc-fade 0.4s ease-out 1s forwards;
+  }
+
+  @keyframes gc-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes gc-fade {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes gc-pulse {
+    0% {
+      transform: scale(0.6);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+
+  .gc-tip {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 3;
+    display: grid;
+    gap: 2px;
+    min-width: 128px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    color: #f6ecd2;
+    background: rgb(20 16 10 / 92%);
+    box-shadow: 0 14px 30px -12px rgb(0 0 0 / 55%);
+    pointer-events: none;
+    direction: ltr;
+    text-align: start;
+  }
+
+  .gc-tip[hidden] {
+    display: none;
+  }
+
+  .gc-tip :global(.gc-tip-date) {
+    font-size: 0.72rem;
+    color: #c5b690;
+  }
+
+  .gc-tip :global(strong) {
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gc-tip :global(.gc-tip-chg) {
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+
+  .gc-tip :global(.gc-tip-chg.is-up) {
+    color: #4fdc92;
+  }
+
+  .gc-tip :global(.gc-tip-chg.is-down) {
+    color: #ff8a7a;
+  }
+
+  .gc-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .gc-stats > div {
+    display: grid;
+    gap: 2px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .gc-stats dt {
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :lang(ar) .gc-stats dt {
+    letter-spacing: 0;
+    font-size: 0.85rem;
+  }
+
+  .gc-stats dd {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gc-stats dd.is-up {
+    color: var(--up);
+  }
+
+  .gc-stats dd.is-down {
+    color: var(--down);
+  }
+
+  .gc-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* ---------- rates table + calculator ---------- */
+  .rates-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    gap: clamp(24px, 4vw, 52px);
+    align-items: start;
+  }
+
+  .rates-grid > * {
+    min-width: 0;
+  }
+
+  .rates-scroll {
+    overflow-x: auto;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+  }
+
+  .rates {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rates th,
+  .rates td {
+    padding: 15px 18px;
+    text-align: end;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rates thead th {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+    background: var(--surface-2);
+  }
+
+  :lang(ar) .rates thead th {
+    letter-spacing: 0;
+    font-size: 0.88rem;
+  }
+
+  .rates th:first-child {
+    text-align: start;
+  }
+
+  .rates tbody th {
+    display: table-cell;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .rates tbody th small {
+    margin-inline-start: 8px;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .rates td {
+    font-size: 1.02rem;
+    color: var(--ink-2);
+  }
+
+  .rates tbody tr:first-child td {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .rates tbody tr:last-child th,
+  .rates tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .rates tbody tr:hover {
+    background: var(--gold-100);
+  }
+
+  .rates-cap {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .calc {
+    position: sticky;
+    top: calc(var(--header-h) + 20px);
+    display: grid;
+    gap: 14px;
+    padding: clamp(20px, 2.6vw, 30px);
+    border-radius: 24px;
+    background: linear-gradient(180deg, #1d1711, #2a2016);
+    color: #d9ccb6;
+    box-shadow: var(--shadow-lg), inset 0 0 0 1px rgb(226 194 122 / 30%);
+  }
+
+  .calc h3 {
+    font-size: 1.6rem;
+    color: #f7e9c8;
+  }
+
+  .calc > p {
+    font-size: 0.92rem;
+  }
+
+  .calc-field {
+    display: grid;
+    gap: 6px;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #cdbf9f;
+  }
+
+  :lang(ar) .calc-field {
+    letter-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  .calc-field input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid rgb(226 194 122 / 35%);
+    font: 600 1.5rem var(--font-body);
+    color: #fff;
+    background: rgb(255 255 255 / 6%);
+    direction: ltr;
+    text-align: start;
+  }
+
+  .calc-field input:focus {
+    outline: 2px solid var(--gold-400);
+    outline-offset: 1px;
+  }
+
+  .seg--calc {
+    background: rgb(255 255 255 / 7%);
+    box-shadow: inset 0 0 0 1px rgb(226 194 122 / 22%);
+    justify-self: start;
+  }
+
+  .seg--calc button {
+    color: #d9ccb6;
+  }
+
+  .seg--calc button:hover {
+    color: #fff;
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .calc-out {
+    display: grid;
+    gap: 2px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgb(226 194 122 / 10%);
+    box-shadow: inset 0 0 0 1px rgb(226 194 122 / 25%);
+  }
+
+  .calc-out > span {
+    font-size: 0.82rem;
+    color: #cdbf9f;
+  }
+
+  .calc-out strong {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    font-weight: 600;
+    color: #f7e9c8;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .calc-out em {
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.95rem;
+    color: #cdbf9f;
+  }
+
+  .calc-out small {
+    font-size: 0.82rem;
+    color: #aa9c80;
+  }
+
+  .calc-note {
+    font-size: 0.78rem;
+    color: #aa9c80;
+  }
+
+  /* ---------- performance ---------- */
+  .perf {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+  }
+
+  .perf-tile {
+    --up: #1c8f55;
+    --down: #c8402f;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    padding: 22px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+    transition:
+      transform 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+
+  .perf-tile:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line-2);
+  }
+
+  .perf-k {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .perf-tile strong {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .perf-tile.is-up strong {
+    color: var(--up);
+  }
+
+  .perf-tile.is-down strong {
+    color: var(--down);
+  }
+
+  /* ---------- info ---------- */
+  .info {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .info li {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 26px;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+  }
+
+  .info-ico {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    color: var(--gold-700);
+    background: var(--gold-100);
+  }
+
+  .info h3 {
+    font-size: 1.35rem;
+  }
+
+  .info p {
+    font-size: 0.94rem;
+    color: var(--ink-2);
+  }
+
+  .disclaimer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 960px) {
+    .rates-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .calc {
+      position: static;
+    }
+
+    .perf {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .info {
+      grid-template-columns: 1fr;
+    }
+
+    .gc-controls {
+      justify-items: start;
+      width: 100%;
+    }
+
+    .gc-opts {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .gc-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .perf {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .lc-karats {
+      gap: 8px;
+    }
+
+    .seg button {
+      padding: 7px 11px;
+    }
+  }
+</style>

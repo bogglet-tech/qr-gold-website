@@ -11,6 +11,7 @@ import Icon from '@/components/Icon.astro';
 import LegacySection from '@/components/LegacySection.astro';
 import TestimonialsWall from '@/components/TestimonialsWall.astro';
 import ProductShowcase from '@/components/ProductShowcase.astro';
+import GoldRateTeaser from '@/components/GoldRateTeaser.astro';
 import ThemedMap from '@/components/ThemedMap.astro';
 import markGoldUrl from '@/assets/brand/mark-gold.svg?url';
 import type { IconName } from '@/components/icons';
@@ -155,6 +156,9 @@ const motes = [
 
   <!-- ============ CHOOSE YOUR GOLD ============ -->
   <ProductShowcase lang={lang} />
+
+  <!-- ============ LIVE GOLD RATE ============ -->
+  <GoldRateTeaser lang={lang} />
 
   <!-- ============ FEATURE BANNERS ============ -->
   <section class="banners" aria-label={ui.nav.products[lang]}>

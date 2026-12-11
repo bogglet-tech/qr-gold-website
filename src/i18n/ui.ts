@@ -12,6 +12,7 @@ export const ui = {
     products: { ar: 'المنتجات', en: 'Products' },
     pamp: { ar: 'سبائك بامب', en: 'PAMP Bars' },
     whyGold: { ar: 'لماذا الذهب', en: 'Why Gold' },
+    goldRate: { ar: 'سعر الذهب', en: 'Gold Rate' },
     about: { ar: 'من نحن', en: 'About Us' },
     contact: { ar: 'تواصل معنا', en: 'Contact' },
     menu: { ar: 'القائمة', en: 'Menu' },
