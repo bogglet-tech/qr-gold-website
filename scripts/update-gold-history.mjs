@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Refreshes src/data/gold-history.json — the price history behind the Gold Rate page charts.
  *
  *   node scripts/update-gold-history.mjs
@@ -6,7 +6,7 @@
  * Source: Yahoo Finance chart data for COMEX gold futures (GC=F), the only free feed that has long
  * history. Futures trade a little above spot, so every value is scaled by (live spot / latest futures)
  * to line the charts up with the live spot price the site shows. Prices are stored in USD per troy
- * ounce; the pages convert to QAR (pegged at 3.64) in the browser.
+ * ounce; the pages convert to QAR (see QAR_PER_USD in src/lib/gold.ts) in the browser.
  *
  * A scheduled GitHub Action (.github/workflows/gold-history.yml) runs this daily and commits the file.
  */

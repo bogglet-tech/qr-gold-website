@@ -8,7 +8,7 @@ import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
 import { breadcrumbSchema } from '@/lib/schema';
 import { snapshot } from '@/lib/gold-snapshot';
-import { digitsFor, fmtNumber, fmtPct, priceOf, sparkPaths, units, type UnitId } from '@/lib/gold';
+import { QAR_PER_USD, digitsFor, fmtNumber, fmtPct, priceOf, sparkPaths, units, type UnitId } from '@/lib/gold';
 
 interface Props {
   lang: Lang;
@@ -26,15 +26,16 @@ const t = {
   h1a: { ar: 'سعر الذهب', en: 'Gold Rate' },
   h1b: { ar: 'في قطر اليوم', en: 'in Qatar Today' },
   lead: {
-    ar: 'أسعار الذهب المباشرة بالريال القطري، تُحدَّث كل 30 ثانية — مع رسوم بيانية لجميع الأعيار وحاسبة سريعة لقيمة ذهبك.',
-    en: 'Live gold prices in Qatari riyals, refreshed every 30 seconds — with charts, every karat and a quick calculator for the value of your gold.',
+    ar: 'أسعار الذهب المباشرة بالريال القطري، تُحدَّث كل ثانية — مع رسوم بيانية لجميع الأعيار وحاسبة سريعة لقيمة ذهبك.',
+    en: 'Live gold prices in Qatari riyals, refreshed every second — with charts, every karat and a quick calculator for the value of your gold.',
   },
   viewChart: { ar: 'عرض الرسم البياني', en: 'View live chart' },
   live: { ar: 'مباشر', en: 'Live' },
   closed: { ar: 'السوق مغلق — آخر سعر', en: 'Market closed — last price' },
   card24: { ar: 'ذهب عيار 24 · للغرام', en: 'Gold 24K · per gram' },
   qar: { ar: 'ر.ق', en: 'QAR' },
-  daily: { ar: 'التغيّر اليومي', en: 'Daily change' },
+  daily: { ar: 'منذ إغلاق الأمس', en: 'Since yesterday’s close' },
+  sinceOpen: { ar: 'منذ افتتاح اليوم', en: 'Since today’s open' },
   updated: { ar: 'آخر تحديث', en: 'Updated' },
   doha: { ar: 'بتوقيت الدوحة', en: 'Doha time' },
   perGram: { ar: 'للغرام', en: 'per gram' },
@@ -101,8 +102,8 @@ const t = {
       icon: 'globe' as const,
       t: { ar: 'مصدر السعر', en: 'Where the price comes from' },
       d: {
-        ar: 'سعر الأوقية الفوري العالمي مباشرةً، محوَّلاً إلى الريال القطري وفق سعر الربط الرسمي 3.64 ريال للدولار.',
-        en: 'The live international spot price per troy ounce, converted to Qatari riyals at the official peg of 3.64 QAR per US dollar.',
+        ar: 'سعر الأوقية الفوري العالمي مباشرةً، محوَّلاً إلى الريال القطري بسعر صرف الدولار مقابل الريال المباشر.',
+        en: 'The live international spot price per troy ounce, converted to Qatari riyals at the live US dollar exchange rate.',
       },
     },
     {
@@ -132,6 +133,8 @@ const t = {
 const usd = snapshot.usd;
 const change = snapshot.ref ? usd / snapshot.ref - 1 : 0;
 const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
+const changeOpen = snapshot.refOpen ? usd / snapshot.refOpen - 1 : null;
+const dirOpen = changeOpen == null ? '' : changeOpen > 0.00005 ? 'up' : changeOpen < -0.00005 ? 'down' : '';
 const spark = sparkPaths(snapshot.month, 600, 160, 8);
 const karatRows = [24, 22, 21, 18, 14];
 const unitCols = units.map((u) => u.id);
@@ -159,7 +162,7 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
     <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.latestPrice[lang]}</a>
 
     <div slot="visual" class="live-card" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
-      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} hidden></span>
+      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} data-ref-open={snapshot.refOpen ?? ''} hidden></span>
       <div class="lc-top">
         <span class="lc-status">
           <i class="lc-dot" aria-hidden="true"></i>
@@ -171,9 +174,13 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
         <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(usd, 'gram', 24))}</strong>
         <span class="lc-cur">{t.qar[lang]}</span>
       </div>
-      <div class="lc-row">
+      <div class="lc-row" data-gold-change-row>
         <span class="lc-chg ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
         <span class="lc-sub">{t.daily[lang]}</span>
+      </div>
+      <div class="lc-row" data-gold-change-row hidden={changeOpen == null}>
+        <span class="lc-chg ltr" data-gold-change data-since="open" data-mode="pct" class:list={{ 'is-up': dirOpen === 'up', 'is-down': dirOpen === 'down' }}>{fmtPct((changeOpen ?? 0) * 100)}</span>
+        <span class="lc-sub">{t.sinceOpen[lang]}</span>
       </div>
       <svg class="lc-spark" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -336,7 +343,7 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
         <div class="calc-out">
           <span>{t.worth[lang]}</span>
           <strong><span class="ltr" data-calc-out>{num(priceOf(usd, 'gram', 24) * 10)}</span> <em>{t.qar[lang]}</em></strong>
-          <small class="ltr">≈ USD <span data-calc-usd>{num((priceOf(usd, 'gram', 24) * 10) / 3.64)}</span></small>
+          <small class="ltr">≈ USD <span data-calc-usd>{num((priceOf(usd, 'gram', 24) * 10) / QAR_PER_USD)}</span></small>
         </div>
         <p class="calc-note">{t.worthNote[lang]}</p>
         <a class="btn btn--gold btn--block" href={`${path(lang, '/contact/')}#enquiry`}>
@@ -497,6 +504,10 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
   .lc-cur {
     font-size: 1.05rem;
     color: #cdbf9f;
+  }
+
+  .lc-row[hidden] {
+    display: none;
   }
 
   .lc-row {

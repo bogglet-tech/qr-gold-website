@@ -29,6 +29,7 @@ const t = {
     en: 'The price moves through the day, so we send you the current rate directly.',
   },
   visit: { ar: 'زورونا', en: 'Visit' },
+  tv: { ar: 'شاشة أسعار الذهب المباشرة', en: 'Live gold rate TV display' },
 };
 ---
 
@@ -74,6 +75,9 @@ const t = {
           }
           <a href={waLink()} target="_blank" rel="noopener" aria-label="WhatsApp">
             <Icon name="whatsapp" size={18} />
+          </a>
+          <a href="/tvcast/" aria-label={t.tv[lang]} title={t.tv[lang]} data-tv-link>
+            <Icon name="tv" size={18} />
           </a>
         </div>
       </div>
@@ -403,3 +407,35 @@ const t = {
     }
   }
 </style>
+
+<script>
+  // TV icon: browsers only allow full screen straight after a click, and that permission is lost when a new page
+  // loads. So a plain click opens the real /tvcast/ page in a full-screen frame on top of this page, which gives
+  // an instant full-screen board. Esc closes it. Ctrl/middle-click, or a browser without full screen, just
+  // follows the link and opens /tvcast/ as a normal page.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[data-tv-link]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!document.documentElement.requestFullscreen) return;
+    e.preventDefault();
+
+    const frame = document.createElement('iframe');
+    frame.src = a.href;
+    frame.title = a.title;
+    frame.allow = 'fullscreen; screen-wake-lock';
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#060d27';
+    document.body.append(frame);
+    const close = () => {
+      if (document.fullscreenElement === frame) return;
+      document.removeEventListener('fullscreenchange', close);
+      frame.remove();
+    };
+    frame.requestFullscreen().then(
+      () => document.addEventListener('fullscreenchange', close),
+      () => {
+        frame.remove();
+        location.href = a.href;
+      },
+    );
+  });
+</script>

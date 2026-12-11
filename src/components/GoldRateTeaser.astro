@@ -30,7 +30,7 @@ const spark = sparkPaths(snapshot.month, 400, 90, 6);
 <section class="grt" aria-labelledby="grt-title">
   <div class="container">
     <div class="grt-card reveal" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
-      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} hidden></span>
+      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} data-ref-open={snapshot.refOpen ?? ''} hidden></span>
 
       <div class="grt-main">
         <span class="grt-eyebrow">{t.eyebrow[lang]}</span>

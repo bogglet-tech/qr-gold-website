@@ -1,12 +1,14 @@
 /**
  * Live gold rate: keeps every price on the page ticking, draws the interactive chart and
  * runs the value calculator. The markup is rendered with a stored price at build time; this
- * script swaps in the live spot price (api.gold-api.com, polled every 30 s) and the history file.
+ * script swaps in the live spot price (per-second broadcast feed, falling back to api.gold-api.com) and the history file.
  *
  * Hooks (all optional, any page may use any of them):
- *   [data-gold-seed]            data-usd / data-ref / data-at   build-time snapshot
+ *   [data-gold-seed]            data-usd / data-ref / data-ref-open / data-at   build-time snapshot
  *   [data-gold-price]           data-karat, data-unit, data-cur  → formatted price
- *   [data-gold-change]          data-mode="pct" | "abs"          → daily change vs previous close
+ *   [data-gold-change]          data-mode="pct" | "abs"          → change vs previous close (22:00 UTC);
+ *                               data-since="open" → change since today's 00:00 UTC open
+ *   [data-gold-change-row]      wrapper that is hidden while its reference price is unknown
  *   [data-gold-trend]           gets .is-up / .is-down
  *   [data-gold-updated]         time of the last quote (Doha time)
  *   [data-gold-status]          data-live / data-closed          → text swap
@@ -17,11 +19,12 @@
 import { onPage } from './page';
 import {
   QAR_PER_USD,
+  setQarPerUsd,
   digitsFor,
   fmtNumber,
   fmtPct,
   priceOf,
-  referenceClose,
+  sessionRefs,
   unitGrams,
   type CurrencyId,
   type GoldHistory,
@@ -29,8 +32,15 @@ import {
   type UnitId,
 } from '@/lib/gold';
 
+const FX_URL = 'https://open.er-api.com/v6/latest/USD';
 const LIVE_URL = 'https://api.gold-api.com/price/XAU';
-const POLL_MS = 30_000;
+// Per-second feed: the VOTS broadcast stream that classicbullion.com uses (CORS-open, ticks about
+// every second). It returns tab-separated rows: id, name, bid, ask, high, low. Row 6651 is the
+// tight-spread spot XAU/USD quote; if it ever disappears we take the tightest "GOLD Oz" row.
+// The free api.gold-api.com feed (changes about every 30 s) is the fallback.
+const FAST_URL = 'https://bcast.classicbullion.com:7768/VOTSBroadcastStreaming/Services/xml/GetLiveRateByTemplateID/classic';
+const FAST_MS = 1000;
+const POLL_MS = 5000;
 const STALE_S = 15 * 60; // a quote older than this means the market is closed (weekend / holiday)
 
 let historyPromise: Promise<GoldHistory | null> | null = null;
@@ -53,10 +63,17 @@ onPage((signal) => {
   // ---------- shared state ----------
   let usd = parseFloat(seed.dataset.usd || '0');
   let at = parseFloat(seed.dataset.at || '0');
-  let ref: number | null = seed.dataset.ref ? parseFloat(seed.dataset.ref) : null;
+  let ref: number | null = seed.dataset.ref ? parseFloat(seed.dataset.ref) : null; // price at the last 22:00 UTC close
+  let refOpen: number | null = seed.dataset.refOpen ? parseFloat(seed.dataset.refOpen) : null; // price at today's 00:00 UTC open
   let history: GoldHistory | null = null;
   let heard = false; // has the live feed answered yet
   const listeners: (() => void)[] = [];
+
+  const setRefs = (h: GoldHistory, t: number) => {
+    const r = sessionRefs(h, t);
+    ref = r.close ?? ref;
+    refOpen = r.open;
+  };
 
   // ---------- price bindings ----------
   const fmtTime = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: tz });
@@ -83,15 +100,23 @@ onPage((signal) => {
     const change = ref ? usd / ref - 1 : null;
     const dir = change == null ? 0 : change > 0.00005 ? 1 : change < -0.00005 ? -1 : 0;
     for (const el of $$('[data-gold-change]')) {
-      if (change == null || !ref) continue;
+      // default: since the previous close (22:00 UTC); data-since="open": since today's 00:00 UTC open
+      const base = el.dataset.since === 'open' ? refOpen : ref;
+      const row = el.closest<HTMLElement>('[data-gold-change-row]');
+      if (!base) {
+        if (row) row.hidden = true;
+        continue;
+      }
+      if (row) row.hidden = false;
+      const d = usd / base - 1 > 0.00005 ? 1 : usd / base - 1 < -0.00005 ? -1 : 0;
       if (el.dataset.mode === 'abs') {
-        const delta = priceOf(usd, 'gram', 24, 'QAR') - priceOf(ref, 'gram', 24, 'QAR');
+        const delta = priceOf(usd, 'gram', 24, 'QAR') - priceOf(base, 'gram', 24, 'QAR');
         el.textContent = (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmtNumber(Math.abs(delta), 2);
       } else {
-        el.textContent = fmtPct(change * 100);
+        el.textContent = fmtPct((usd / base - 1) * 100);
       }
-      el.classList.toggle('is-up', dir > 0);
-      el.classList.toggle('is-down', dir < 0);
+      el.classList.toggle('is-up', d > 0);
+      el.classList.toggle('is-down', d < 0);
     }
     for (const el of $$('[data-gold-trend]')) {
       el.classList.toggle('is-up', dir > 0);
@@ -109,32 +134,96 @@ onPage((signal) => {
   };
 
   // ---------- live feed ----------
-  const poll = async () => {
-    if (document.hidden) return;
+  type Quote = { price?: number; updatedAt?: string };
+  const getQuote = async (url: string): Promise<Quote | null> => {
     try {
-      const res = await fetch(LIVE_URL, { cache: 'no-store' });
-      const j = (await res.json()) as { price?: number; updatedAt?: string };
-      if (typeof j.price === 'number' && j.price > 0) {
-        usd = j.price;
-        at = j.updatedAt ? Date.parse(j.updatedAt) / 1000 : Date.now() / 1000;
-        if (history) ref = referenceClose(history.daily, at) ?? ref;
-        heard = true;
-        render();
-      }
+      const res = await fetch(url, { cache: 'no-store' });
+      return res.ok ? ((await res.json()) as Quote) : null;
     } catch {
-      /* keep showing the last price */
+      return null;
     }
   };
-  poll();
-  const timer = window.setInterval(poll, POLL_MS);
-  document.addEventListener('visibilitychange', poll, { signal });
-  signal.addEventListener('abort', () => clearInterval(timer));
+
+  const getFastQuote = async (): Promise<Quote | null> => {
+    try {
+      const res = await fetch(`${FAST_URL}?_=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      let best: { mid: number; spread: number; id: string } | null = null;
+      for (const line of (await res.text()).split('\n')) {
+        const c = line.trim().split(/\t+/);
+        if (c.length < 4 || !/^GOLD Oz$/i.test(c[1])) continue;
+        const bid = parseFloat(c[2]);
+        const ask = parseFloat(c[3]);
+        // sanity: a real XAU/USD quote, bid below ask, never a stray row
+        if (!(bid > 500 && bid < 20000 && ask >= bid && ask - bid < 5)) continue;
+        const row = { mid: (bid + ask) / 2, spread: ask - bid, id: c[0] };
+        if (!best || row.id === '6651' || (best.id !== '6651' && row.spread < best.spread)) best = row;
+      }
+      return best ? { price: Math.round(best.mid * 1000) / 1000, updatedAt: new Date().toISOString() } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let fastOk = true; // the per-second feed answered last time
+  let fastRetryAt = 0; // after a failure, fall back to the free feed and retry the fast one later
+  let timer = 0;
+  let busy = false;
+  const poll = async () => {
+    if (document.hidden || busy) return;
+    busy = true;
+    if (!fastOk && Date.now() > fastRetryAt) fastOk = true;
+    let q = fastOk ? await getFastQuote() : null;
+    if (!q || !(typeof q.price === 'number' && q.price > 0)) {
+      if (fastOk) fastRetryAt = Date.now() + 30_000;
+      fastOk = false;
+      q = await getQuote(LIVE_URL);
+    } else {
+      fastOk = true;
+    }
+    busy = false;
+    if (signal.aborted) return;
+    if (q && typeof q.price === 'number' && q.price > 0) {
+      usd = q.price;
+      at = q.updatedAt ? Date.parse(q.updatedAt) / 1000 : Date.now() / 1000;
+      if (history) setRefs(history, at);
+      heard = true;
+      render();
+    }
+  };
+  const loop = async () => {
+    await poll();
+    if (!signal.aborted) timer = window.setTimeout(loop, fastOk ? FAST_MS : POLL_MS);
+  };
+  loop();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
+  signal.addEventListener('abort', () => clearTimeout(timer));
+
+  // ---------- live USD→QAR rate ----------
+  // Read the USD→QAR rate from a real FX API (updates daily, CORS-open) so the maths follows it;
+  // setQarPerUsd() applies QAR_RATE_MARGIN. Cached for an hour; the built-in rate is the fallback.
+  const loadFx = async () => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('qrg-fx') || 'null') as { v: number; t: number } | null;
+      let v = cached && Date.now() - cached.t < 3_600_000 ? cached.v : 0;
+      if (!v) {
+        const res = await fetch(FX_URL);
+        const j = (await res.json()) as { rates?: { QAR?: number } };
+        v = j.rates?.QAR ?? 0;
+        if (v) sessionStorage.setItem('qrg-fx', JSON.stringify({ v, t: Date.now() }));
+      }
+      if (!signal.aborted && setQarPerUsd(v)) render();
+    } catch {
+      /* keep the built-in rate */
+    }
+  };
+  loadFx();
 
   // ---------- history-driven parts ----------
   loadHistory().then((h) => {
     if (signal.aborted) return;
     history = h;
-    if (h) ref = referenceClose(h.daily, at || Date.now() / 1000) ?? ref;
+    if (h) setRefs(h, at || Date.now() / 1000);
     render();
     initChart();
     initPerf();

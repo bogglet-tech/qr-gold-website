@@ -1,0 +1,17 @@
+﻿import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new','--remote-debugging-port=9365','--user-data-dir='+process.env.TEMP+'/qrgold-chk33','--no-first-run','about:blank'],{stdio:'ignore'});
+await new Promise(r=>setTimeout(r,2500));
+const tabs = await (await fetch('http://127.0.0.1:9365/json')).json();
+const ws = new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+await new Promise(r=>ws.onopen=r);
+let id=0; const pend=new Map();
+ws.onmessage=e=>{const m=JSON.parse(e.data); if(m.id&&pend.has(m.id)){pend.get(m.id)(m.result);pend.delete(m.id);}};
+const send=(method,params={})=>new Promise(r=>{const i=++id;pend.set(i,r);ws.send(JSON.stringify({id:i,method,params}));});
+const ev=async(e)=>(await send('Runtime.evaluate',{returnByValue:true,awaitPromise:true,expression:e})).result.value;
+await send('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:0.55,mobile:false});
+await send('Page.navigate',{url:'http://localhost:4321/tvcast/'}); await new Promise(r=>setTimeout(r,6000));
+const s=await send('Page.captureScreenshot',{format:'png'}); writeFileSync(process.env.TEMP+'/shots/qrgold-liq-3.png',Buffer.from(s.data,'base64'));
+await send('Emulation.setCPUThrottlingRate',{rate:6});
+console.log('6x CPU slowdown', await ev("(async()=>{const f=[];let l=performance.now();await new Promise(res=>{let n=0;const g=t=>{f.push(t-l);l=t;if(++n<150)requestAnimationFrame(g);else res()};requestAnimationFrame(g)});f.sort((a,b)=>a-b);return JSON.stringify({median:f[75].toFixed(1),p95:f[142].toFixed(1),max:f[149].toFixed(1)})})()"));
+chrome.kill(); process.exit(0);

@@ -1,0 +1,510 @@
+---
+/**
+ * /tvcast/ - full-screen live gold-rate board for the shop TV (open it in the TV's browser or cast the tab).
+ *
+ * A standalone page: no header, footer, language redirect or sitemap entry. It is only linked from the
+ * TV icon in the site footer. Prices come from the same live engine as /gold-rate/ (src/scripts/gold-rate.ts).
+ */
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/jost/400.css';
+import '@fontsource/jost/500.css';
+import '@fontsource/el-messiri/600.css';
+import '@fontsource/el-messiri/700.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import wordmarkUrl from '@/assets/brand/wordmark-gold.svg?url';
+import { site } from '@/config/site';
+import { fmtNumber, fmtPct, priceOf } from '@/lib/gold';
+import { snapshot } from '@/lib/gold-snapshot';
+
+const rows = [
+  { k: 24, purity: '999', ar: 'عيار 24' },
+  { k: 22, purity: '916', ar: 'عيار 22' },
+  { k: 21, purity: '875', ar: 'عيار 21' },
+  { k: 18, purity: '750', ar: 'عيار 18' },
+];
+
+// First paint with the stored price; the live feed replaces it within a second
+const usd = snapshot.usd;
+const change = snapshot.ref ? usd / snapshot.ref - 1 : 0;
+const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
+---
+
+<!doctype html>
+<html lang="ar" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live Gold Rate | سعر الذهب مباشر | {site.name.en}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0b173d" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="tv" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
+      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} data-ref-open={snapshot.refOpen ?? ''} hidden></span>
+
+      <section class="side">
+        <img class="brand" src={wordmarkUrl} alt={site.name.en} width="1400" height="374" />
+
+        <div class="title">
+          <h1 class="t-en">Today’s <em>gold rate</em></h1>
+          <p class="t-ar" dir="rtl" lang="ar">سعر الذهب اليوم</p>
+          <p class="unit">
+            <span>QAR per gram</span>
+            <i aria-hidden="true"></i>
+            <span dir="rtl" lang="ar">ريال قطري للغرام</span>
+          </p>
+        </div>
+
+        <div class="moves">
+          <div class="mv">
+            <span class="chip ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
+            <span class="mv-l"><b>Since yesterday’s close</b><b dir="rtl" lang="ar">منذ إغلاق الأمس</b></span>
+          </div>
+        </div>
+
+        <div class="when">
+          <p class="date" data-tv-date-en></p>
+          <p class="date ar" dir="rtl" lang="ar" data-tv-date-ar></p>
+          <p class="clock" data-tv-clock>--:--:--</p>
+          <p class="live">
+            <i class="dot" aria-hidden="true"></i>
+            <span data-gold-status data-live="Live · مباشر" data-closed="Market closed · السوق مغلق">Live · مباشر</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="board" aria-label="Gold rates per gram in QAR">
+        {
+          rows.map((r) => (
+            <div class="row">
+              <div class="karat">
+                <strong class="ltr">{r.k}K</strong>
+                <span class="purity ltr">{r.purity}</span>
+                <span class="karat-ar" dir="rtl" lang="ar">{r.ar}</span>
+              </div>
+              <div class="amount">
+                <strong class="ltr" data-gold-price data-karat={r.k} data-unit="gram">{fmtNumber(priceOf(usd, 'gram', r.k))}</strong>
+                <span class="cur"><b>QAR</b><b dir="rtl" lang="ar">ر.ق</b></span>
+              </div>
+            </div>
+          ))
+        }
+        <p class="note">Indicative prices, per gram · أسعار استرشادية للغرام الواحد · {site.name.en} · {site.phones[0]}</p>
+      </section>
+
+      <button class="fs" type="button" data-tv-fs aria-label="Full screen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path>
+        </svg>
+      </button>
+    </main>
+
+    <script>
+      import '@/scripts/gold-rate';
+
+      // Clock and date in Doha time
+      const tz = 'Asia/Qatar';
+      const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: tz });
+      const dateEn = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
+      const dateAr = new Intl.DateTimeFormat('ar-QA-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
+      const $ = (s: string) => document.querySelector<HTMLElement>(s);
+      const tick = () => {
+        const now = new Date();
+        $('[data-tv-clock]')!.textContent = clock.format(now);
+        $('[data-tv-date-en]')!.textContent = dateEn.format(now);
+        $('[data-tv-date-ar]')!.textContent = dateAr.format(now);
+      };
+      tick();
+      setInterval(tick, 1000);
+
+      // Full screen: click anywhere, press F, or use the corner button
+      const root = document.documentElement;
+      const toggleFs = () => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void root.requestFullscreen?.().catch(() => {});
+      };
+      $('[data-tv-fs]')!.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFs();
+      });
+      addEventListener('keydown', (e) => {
+        if (e.key === 'f' || e.key === 'F') toggleFs();
+      });
+
+      // Hide the pointer and the button after a few idle seconds
+      let idle = 0;
+      const wake = () => {
+        root.classList.remove('idle');
+        clearTimeout(idle);
+        idle = window.setTimeout(() => root.classList.add('idle'), 4000);
+      };
+      addEventListener('mousemove', wake);
+      addEventListener('keydown', wake);
+      addEventListener('touchstart', wake, { passive: true });
+      wake();
+
+      // Keep the TV awake while the board is showing
+      const keepAwake = async () => {
+        try {
+          await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock?.request('screen');
+        } catch {
+          /* not supported or not allowed */
+        }
+      };
+      keepAwake();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) keepAwake();
+      });
+
+      // Reload every 6 hours so the board picks up site updates and never gets stale. Only when we are online,
+      // otherwise a reload would replace the board with an error page.
+      setInterval(async () => {
+        try {
+          const r = await fetch('/tvcast/', { cache: 'no-store' });
+          if (r.ok) location.reload();
+        } catch {
+          /* still offline: keep showing the last prices */
+        }
+      }, 6 * 3600 * 1000);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #060d27;
+  }
+
+  html.idle,
+  html.idle * {
+    cursor: none;
+  }
+
+  html.idle .fs {
+    opacity: 0;
+  }
+
+  /* price flash on each live tick (class toggled by gold-rate.ts) */
+  @keyframes tv-up {
+    0% { color: #8ff0bd; }
+    100% { color: #e9d49a; }
+  }
+
+  @keyframes tv-down {
+    0% { color: #ffab9c; }
+    100% { color: #e9d49a; }
+  }
+
+  .tv .flash-up { animation: tv-up 0.7s ease-out; }
+  .tv .flash-down { animation: tv-down 0.7s ease-out; }
+
+  .tv {
+    /* one unit scales with whichever screen edge is tighter, so it fits any TV (16:9 down to 4:3) */
+    --u: min(1vw, 1.7778vh);
+
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 34fr 66fr;
+    grid-template-rows: 100%;
+    color: #f3ead6;
+    font-family: 'Jost', system-ui, sans-serif;
+    background:
+      radial-gradient(60% 80% at 8% 0%, rgb(214 173 90 / 16%), transparent 60%),
+      radial-gradient(70% 70% at 100% 100%, rgb(60 90 190 / 22%), transparent 60%),
+      linear-gradient(160deg, #12235a 0%, #0b173d 55%, #060d27 100%);
+    --up: #5be3a0;
+    --down: #ff8d7a;
+  }
+
+  .tv .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .tv .side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: calc(var(--u) * 2);
+    min-height: 0;
+    padding: calc(var(--u) * 3.4) calc(var(--u) * 3.4) calc(var(--u) * 3) calc(var(--u) * 4.4);
+    border-inline-end: 1px solid rgb(214 173 90 / 22%);
+  }
+
+  .tv .brand {
+    width: calc(var(--u) * 17);
+    height: auto;
+  }
+
+  .tv h1 {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 600;
+    font-size: calc(var(--u) * 4.6);
+    line-height: 1.02;
+    color: #fff;
+  }
+
+  .tv h1 em {
+    display: block;
+    font-style: normal;
+    color: #e4c47f;
+  }
+
+  .tv .t-ar {
+    margin: calc(var(--u) * 0.8) 0 0;
+    font-family: 'El Messiri', 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--u) * 3);
+    color: #e4c47f;
+  }
+
+  .tv .unit {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: calc(var(--u) * 0.9);
+    margin: calc(var(--u) * 1.6) 0 0;
+    font-size: calc(var(--u) * 1.15);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #c9b27a;
+  }
+
+  .tv .unit [lang='ar'] {
+    letter-spacing: 0;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: calc(var(--u) * 1.3);
+    text-transform: none;
+  }
+
+  .tv .unit i {
+    width: calc(var(--u) * 0.45);
+    height: calc(var(--u) * 0.45);
+    border-radius: 50%;
+    background: #c9b27a;
+    opacity: 0.6;
+  }
+
+  .tv .mv {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.3);
+  }
+
+  .tv .chip {
+    display: inline-flex;
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 1.3);
+    border-radius: 999px;
+    font-size: calc(var(--u) * 2.1);
+    font-weight: 500;
+    font-variant-numeric: lining-nums tabular-nums;
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .tv .chip.is-up { color: var(--up); background: rgb(91 227 160 / 14%); }
+  .tv .chip.is-down { color: var(--down); background: rgb(255 141 122 / 14%); }
+
+  .tv .mv-l {
+    display: grid;
+    gap: calc(var(--u) * 0.1);
+    font-size: calc(var(--u) * 1.15);
+    color: #b8bfd6;
+  }
+
+  .tv .mv-l b {
+    font-weight: 400;
+  }
+
+  .tv .mv-l b[lang='ar'] {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    text-align: start;
+  }
+
+  .tv .date {
+    margin: 0;
+    font-size: calc(var(--u) * 1.4);
+    color: #e9dcc2;
+  }
+
+  .tv .date.ar {
+    margin-top: calc(var(--u) * 0.3);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    color: #b8bfd6;
+  }
+
+  .tv .clock {
+    margin: calc(var(--u) * 0.9) 0 0;
+    font-size: calc(var(--u) * 3.4);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.04em;
+    color: #fff;
+  }
+
+  .tv .live {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    margin: calc(var(--u) * 1) 0 0;
+    font-size: calc(var(--u) * 1.15);
+    color: #b8bfd6;
+  }
+
+  .tv .dot {
+    width: calc(var(--u) * 0.9);
+    height: calc(var(--u) * 0.9);
+    border-radius: 50%;
+    background: var(--up);
+    box-shadow: 0 0 0 0 rgb(91 227 160 / 60%);
+    animation: tv-pulse 2s infinite;
+  }
+
+  @keyframes tv-pulse {
+    70% { box-shadow: 0 0 0 calc(var(--u) * 0.9) rgb(91 227 160 / 0%); }
+    100% { box-shadow: 0 0 0 0 rgb(91 227 160 / 0%); }
+  }
+
+  /* ---------- board ---------- */
+  .tv .board {
+    display: grid;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
+    min-height: 0;
+    padding: calc(var(--u) * 2.4) calc(var(--u) * 4.6) calc(var(--u) * 1.8) calc(var(--u) * 3.4);
+  }
+
+  .tv .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--u) * 2);
+    border-bottom: 1px solid rgb(214 173 90 / 16%);
+  }
+
+  .tv .karat {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: calc(var(--u) * 1.1);
+  }
+
+  .tv .karat strong {
+    font-size: calc(var(--u) * 5.6);
+    font-weight: 500;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .tv .purity {
+    font-size: calc(var(--u) * 1.6);
+    letter-spacing: 0.2em;
+    color: #c9b27a;
+  }
+
+  .tv .karat-ar {
+    grid-column: 1 / -1;
+    margin-top: calc(var(--u) * 0.4);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: calc(var(--u) * 1.5);
+    color: #b8bfd6;
+    text-align: start;
+  }
+
+  .tv .amount {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--u) * 1.4);
+  }
+
+  .tv .amount strong {
+    font-size: calc(var(--u) * 10.4);
+    font-weight: 500;
+    line-height: 1;
+    color: #e9d49a;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .tv .cur {
+    display: grid;
+    gap: calc(var(--u) * 0.2);
+    font-size: calc(var(--u) * 1.8);
+    color: #c9b27a;
+  }
+
+  .tv .cur b {
+    font-weight: 500;
+    letter-spacing: 0.14em;
+  }
+
+  .tv .cur b[lang='ar'],
+  .tv .cur b[dir='rtl'] {
+    letter-spacing: 0;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  .tv .note {
+    margin: calc(var(--u) * 1.4) 0 0;
+    font-size: calc(var(--u) * 1.05);
+    letter-spacing: 0.04em;
+    color: #8f97b3;
+  }
+
+  .tv .fs {
+    position: fixed;
+    inset-block-end: calc(var(--u) * 1.2);
+    inset-inline-end: calc(var(--u) * 1.2);
+    display: grid;
+    place-items: center;
+    width: calc(var(--u) * 3.4);
+    height: calc(var(--u) * 3.4);
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    color: #c9b27a;
+    background: rgb(255 255 255 / 6%);
+    border: 1px solid rgb(214 173 90 / 28%);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: opacity 0.4s;
+  }
+
+  .tv .fs:hover {
+    color: #fff;
+  }
+
+  /* portrait screens: stack */
+  @media (max-aspect-ratio: 1/1) {
+    .tv {
+      --u: min(1.9vw, 1.1vh);
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      overflow-y: auto;
+    }
+
+    .tv .side {
+      border-inline-end: 0;
+      border-bottom: 1px solid rgb(214 173 90 / 22%);
+    }
+
+    .tv .amount strong {
+      font-size: calc(var(--u) * 8.4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tv .dot,
+    .tv .flash-up,
+    .tv .flash-down {
+      animation: none;
+    }
+  }
+</style>

@@ -2,10 +2,24 @@
  * Gold-rate maths shared by the build (first paint) and the browser (live updates).
  *
  * Everything starts from one number: the gold spot price in US dollars per troy ounce.
- * The Qatari riyal is pegged to the dollar (3.64), so QAR prices need no FX feed.
+ * Riyal prices use the USD to QAR rate times QAR_RATE_MARGIN. The official peg is 3.64; the margin
+ * (1.0118, so 3.64 becomes about 3.683) matches the rate livepriceofgold.com converts at, which is
+ * the reference the client compares against. Set it to 1 to price at the bare official peg.
+ * The browser also reads a live FX rate and calls setQarPerUsd() with it.
  */
 
-export const QAR_PER_USD = 3.64;
+export const QAR_PEG = 3.64;
+export const QAR_RATE_MARGIN = 1.0118;
+
+/** Riyals per US dollar used for pricing. Live binding: importers always see the latest value. */
+export let QAR_PER_USD = QAR_PEG * QAR_RATE_MARGIN;
+/** Takes a plain FX quote (USD to QAR), applies the margin; returns true if the rate changed. */
+export function setQarPerUsd(fx: number): boolean {
+  const v = fx * QAR_RATE_MARGIN;
+  if (!(fx > 3 && fx < 4.5) || Math.abs(v - QAR_PER_USD) < 1e-9) return false;
+  QAR_PER_USD = v;
+  return true;
+}
 export const TROY_OZ_G = 31.1034768;
 export const TOLA_G = 11.6638038;
 
@@ -66,6 +80,33 @@ export function referenceClose(daily: Point[], latestT: number): number | null {
   return null;
 }
 
+const HOUR = 3600;
+/** Gold's trading day closes at 5 pm New York = 22:00 UTC (in winter). Kitco and CNBC measure the daily change from here. */
+export const CLOSE_UTC_HOUR = 22;
+/** The calendar-day open at 00:00 UTC, which livepriceofgold.com measures its change from. */
+export const OPEN_UTC_HOUR = 0;
+
+/** Last stored price at or before 	, if it is no more than maxGap seconds old (futures pause around the close). */
+function priceAtOrBefore(pts: Point[], t: number, maxGap = 3 * HOUR): number | null {
+  for (let i = pts.length - 1; i >= 0; i--) {
+    if (pts[i][0] <= t) return t - pts[i][0] <= maxGap ? pts[i][1] : null;
+  }
+  return null;
+}
+
+/**
+ * The two prices the daily change can be measured from, for a live price stamped latestT:
+ *  - close: the price at the most recent 22:00 UTC (5 pm New York) before now - the standard "daily change"
+ *  - open:  the price at the start of today's UTC day - "since today's open"
+ */
+export function sessionRefs(h: GoldHistory, latestT: number): { close: number | null; open: number | null } {
+  const dayStart = Math.floor(latestT / 86400) * 86400;
+  const closeT = dayStart + CLOSE_UTC_HOUR * HOUR > latestT ? dayStart - 86400 + CLOSE_UTC_HOUR * HOUR : dayStart + CLOSE_UTC_HOUR * HOUR;
+  return {
+    close: priceAtOrBefore(h.intraday, closeT) ?? referenceClose(h.daily, latestT),
+    open: priceAtOrBefore(h.intraday, dayStart + OPEN_UTC_HOUR * HOUR),
+  };
+}
 /** Smooth-enough polyline + closed area path for a tiny inline chart. */
 export function sparkPaths(values: number[], w: number, h: number, pad = 3) {
   if (values.length < 2) return { line: '', area: '' };
