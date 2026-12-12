@@ -8,7 +8,7 @@ import { path, type Lang } from '@/i18n';
 import { ui } from '@/i18n/ui';
 import { breadcrumbSchema } from '@/lib/schema';
 import { snapshot } from '@/lib/gold-snapshot';
-import { QAR_PER_USD, digitsFor, fmtNumber, fmtPct, priceOf, sparkPaths, units, type UnitId } from '@/lib/gold';
+import { DEFAULT_SPREAD, QAR_PER_USD, digitsFor, fmtNumber, fmtPct, priceOf, sparkPaths, units, type UnitId } from '@/lib/gold';
 
 interface Props {
   lang: Lang;
@@ -177,11 +177,11 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
       <div class="lc-quote">
         <div>
           <span class="ltr">{t.ask[lang]}</span>
-          <strong class="ltr" data-gold-quote="ask">{num(usd + 0.15)}</strong>
+          <strong class="ltr" data-gold-quote="ask">{num(usd + DEFAULT_SPREAD / 2)}</strong>
         </div>
         <div>
           <span class="ltr">{t.bid[lang]}</span>
-          <strong class="ltr" data-gold-quote="bid">{num(usd - 0.15)}</strong>
+          <strong class="ltr" data-gold-quote="bid">{num(usd - DEFAULT_SPREAD / 2)}</strong>
         </div>
       </div>
       <dl class="lc-range">

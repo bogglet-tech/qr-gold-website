@@ -8,8 +8,8 @@
  */
 
 export const QAR_PER_USD = 3.65;
-/** Typical ask - bid gap of the live feed (USD per ounce), used until the feed reports a real one. */
-export const DEFAULT_SPREAD = 0.3;
+/** Typical ask - bid gap of the live feed's row 3889 (USD per ounce), used until the feed reports a real one. */
+export const DEFAULT_SPREAD = 1.5;
 export const TROY_OZ_G = 31.1034768;
 export const TOLA_G = 11.6638038;
 

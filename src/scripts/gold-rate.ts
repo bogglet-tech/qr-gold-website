@@ -36,10 +36,12 @@ import {
 
 const LIVE_URL = 'https://api.gold-api.com/price/XAU';
 // Per-second feed: the VOTS broadcast stream that classicbullion.com uses (CORS-open, ticks about
-// every second). It returns tab-separated rows: id, name, bid, ask, high, low. Row 6651 is the
-// tight-spread spot XAU/USD quote; if it ever disappears we take the tightest "GOLD Oz" row.
+// every second). It returns tab-separated rows: id, name, bid, ask, high, low. We use row 3889,
+// the client's choice: the dealer XAU/USD quote with a ~$1.50 bid/ask gap (row 6651 is a tighter
+// ~$0.30 quote). If 3889 ever disappears we take the tightest "GOLD Oz" row.
 // The free api.gold-api.com feed (changes about every 30 s) is the fallback.
 const FAST_URL = 'https://bcast.classicbullion.com:7768/VOTSBroadcastStreaming/Services/xml/GetLiveRateByTemplateID/classic';
+const FAST_ROW = '3889';
 const FAST_MS = 1000;
 const POLL_MS = 5000;
 const STALE_S = 15 * 60; // a quote older than this means the market is closed (weekend / holiday)
@@ -178,7 +180,7 @@ onPage((signal) => {
         const lo = parseFloat(c[5]);
         const range = hi >= lo && lo > 500 && hi < 20000 && hi - lo < 1000; // ignore a missing or garbled high/low
         const row = { mid: (bid + ask) / 2, spread: ask - bid, id: c[0], high: range ? hi : undefined, low: range ? lo : undefined };
-        if (!best || row.id === '6651' || (best.id !== '6651' && row.spread < best.spread)) best = row;
+        if (!best || row.id === FAST_ROW || (best.id !== FAST_ROW && row.spread < best.spread)) best = row;
       }
       return best ? { price: Math.round(best.mid * 1000) / 1000, spread: best.spread, high: best.high, low: best.low, updatedAt: new Date().toISOString() } : null;
     } catch {
