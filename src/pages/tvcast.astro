@@ -76,43 +76,47 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
       </section>
 
       <section class="board" aria-label="Gold ounce ask and bid in USD, and gold rates per gram in QAR">
-        <div class="oz">
-          <div class="oz-head">
-            <p class="oz-t">
-              <span>Gold ounce · USD</span>
-              <span dir="rtl" lang="ar">أونصة الذهب · دولار</span>
-            </p>
-            <dl class="oz-range">
-              <div><dt>Low <span dir="rtl" lang="ar">الأدنى</span></dt><dd class="ltr" data-gold-range="low">{snapshot.low != null ? fmtNumber(snapshot.low) : '—'}</dd></div>
-              <div><dt>High <span dir="rtl" lang="ar">الأعلى</span></dt><dd class="ltr" data-gold-range="high">{snapshot.high != null ? fmtNumber(snapshot.high) : '—'}</dd></div>
-            </dl>
-          </div>
-          <div class="oz-quotes">
-            <div class="q">
-              <span>Ask</span>
-              <strong class="ltr" data-gold-quote="ask">{fmtNumber(usd + 0.15)}</strong>
-            </div>
-            <div class="q">
-              <span>Bid</span>
-              <strong class="ltr" data-gold-quote="bid">{fmtNumber(usd - 0.15)}</strong>
-            </div>
-          </div>
+        <div class="oz-head">
+          <p class="oz-t">
+            <span>Gold ounce · USD</span>
+            <span dir="rtl" lang="ar">أونصة الذهب · دولار</span>
+          </p>
+          <dl class="oz-range">
+            <div><dt>Low <span dir="rtl" lang="ar">الأدنى</span></dt><dd class="ltr" data-gold-range="low">{snapshot.low != null ? fmtNumber(snapshot.low) : '—'}</dd></div>
+            <div><dt>High <span dir="rtl" lang="ar">الأعلى</span></dt><dd class="ltr" data-gold-range="high">{snapshot.high != null ? fmtNumber(snapshot.high) : '—'}</dd></div>
+          </dl>
         </div>
         {
-          rows.map((r) => (
-            <div class="row">
-              <div class="karat">
-                <strong class="ltr">{r.k}K</strong>
-                <span class="purity ltr">{r.purity}</span>
-                <span class="karat-ar" dir="rtl" lang="ar">{r.ar}</span>
+          [
+            { id: 'ask', label: 'Ask', v: usd + 0.15 },
+            { id: 'bid', label: 'Bid', v: usd - 0.15 },
+          ].map((q) => (
+            <div class="qrow">
+              <div class="q-l">
+                <strong>{q.label}</strong>
+                <span>USD / oz</span>
               </div>
-              <div class="amount">
-                <strong class="ltr" data-gold-price data-karat={r.k} data-unit="gram">{fmtNumber(priceOf(usd, 'gram', r.k))}</strong>
-                <span class="cur"><b>QAR</b><b dir="rtl" lang="ar">ر.ق</b></span>
-              </div>
+              <strong class="q-v ltr" data-gold-quote={q.id}>{fmtNumber(q.v)}</strong>
             </div>
           ))
         }
+        <div class="karats">
+          {
+            rows.map((r) => (
+              <div class="kt">
+                <div class="kt-h">
+                  <strong class="ltr">{r.k}K</strong>
+                  <span class="purity ltr">{r.purity}</span>
+                  <span class="karat-ar" dir="rtl" lang="ar">{r.ar}</span>
+                </div>
+                <div class="kt-p">
+                  <strong class="ltr" data-gold-price data-karat={r.k} data-unit="gram">{fmtNumber(priceOf(usd, 'gram', r.k))}</strong>
+                  <span class="cur"><b>QAR</b><b dir="rtl" lang="ar">ر.ق</b></span>
+                </div>
+              </div>
+            ))
+          }
+        </div>
         <p class="note">Indicative prices, per gram · أسعار استرشادية للغرام الواحد · {site.name.en} · {site.phones[0]}</p>
       </section>
 
@@ -397,19 +401,12 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
   /* ---------- board ---------- */
   .tv .board {
     display: grid;
-    grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto;
+    grid-template-rows: auto repeat(2, minmax(0, 1fr)) auto auto;
     min-height: 0;
     padding: calc(var(--u) * 2.4) calc(var(--u) * 4.6) calc(var(--u) * 1.8) calc(var(--u) * 3.4);
   }
 
-  /* ounce band: ask / bid in USD with the session low / high */
-  .tv .oz {
-    display: grid;
-    gap: calc(var(--u) * 1.2);
-    padding-bottom: calc(var(--u) * 1.8);
-    border-bottom: 1px solid rgb(214 173 90 / 16%);
-  }
-
+  /* ounce header: label and the session low / high */
   .tv .oz-head {
     display: flex;
     align-items: baseline;
@@ -467,34 +464,8 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
     color: #e9dcc2;
   }
 
-  .tv .oz-quotes {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: calc(var(--u) * 3);
-  }
-
-  .tv .q {
-    display: flex;
-    align-items: baseline;
-    gap: calc(var(--u) * 1.4);
-  }
-
-  .tv .q span {
-    font-size: calc(var(--u) * 1.4);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: #c9b27a;
-  }
-
-  .tv .q strong {
-    font-size: calc(var(--u) * 5.6);
-    font-weight: 500;
-    line-height: 1;
-    color: #fff;
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-
-  .tv .row {
+  /* ask / bid: the headline numbers */
+  .tv .qrow {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -502,43 +473,29 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
     border-bottom: 1px solid rgb(214 173 90 / 16%);
   }
 
-  .tv .karat {
+  .tv .q-l {
     display: grid;
-    grid-template-columns: auto auto;
-    align-items: baseline;
-    column-gap: calc(var(--u) * 1.1);
+    gap: calc(var(--u) * 0.5);
   }
 
-  .tv .karat strong {
-    font-size: calc(var(--u) * 5.6);
+  .tv .q-l strong {
+    font-size: calc(var(--u) * 3.6);
     font-weight: 500;
-    color: #fff;
     line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
   }
 
-  .tv .purity {
-    font-size: calc(var(--u) * 1.6);
-    letter-spacing: 0.2em;
+  .tv .q-l span {
+    font-size: calc(var(--u) * 1.2);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: #c9b27a;
   }
 
-  .tv .karat-ar {
-    grid-column: 1 / -1;
-    margin-top: calc(var(--u) * 0.4);
-    font-family: 'IBM Plex Sans Arabic', sans-serif;
-    font-size: calc(var(--u) * 1.5);
-    color: #b8bfd6;
-    text-align: start;
-  }
-
-  .tv .amount {
-    display: flex;
-    align-items: baseline;
-    gap: calc(var(--u) * 1.4);
-  }
-
-  .tv .amount strong {
-    font-size: calc(var(--u) * 9.6);
+  .tv .q-v {
+    font-size: calc(var(--u) * 10.4);
     font-weight: 500;
     line-height: 1;
     color: #e9d49a;
@@ -546,10 +503,68 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
     letter-spacing: -0.01em;
   }
 
+  /* karat prices: compact tiles */
+  .tv .karats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(var(--u) * 1.6);
+    margin-top: calc(var(--u) * 1.8);
+  }
+
+  .tv .kt {
+    display: grid;
+    gap: calc(var(--u) * 0.8);
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 1.5);
+    border-radius: calc(var(--u) * 1.2);
+    background: rgb(255 255 255 / 5%);
+    box-shadow: inset 0 0 0 1px rgb(214 173 90 / 18%);
+  }
+
+  .tv .kt-h {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--u) * 0.8);
+  }
+
+  .tv .kt-h strong {
+    font-size: calc(var(--u) * 2.2);
+    font-weight: 500;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .tv .purity {
+    font-size: calc(var(--u) * 1);
+    letter-spacing: 0.2em;
+    color: #c9b27a;
+  }
+
+  .tv .karat-ar {
+    margin-left: auto; /* the page is ltr; the span itself is rtl */
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: calc(var(--u) * 1.15);
+    color: #b8bfd6;
+  }
+
+  .tv .kt-p {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--u) * 0.8);
+  }
+
+  .tv .kt-p strong {
+    font-size: calc(var(--u) * 3.6);
+    font-weight: 500;
+    line-height: 1;
+    color: #fff;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
   .tv .cur {
     display: grid;
-    gap: calc(var(--u) * 0.2);
-    font-size: calc(var(--u) * 1.8);
+    gap: calc(var(--u) * 0.1);
+    font-size: calc(var(--u) * 1);
     color: #c9b27a;
   }
 
@@ -604,32 +619,28 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
     }
 
     .tv .board {
-      grid-template-rows: auto repeat(3, minmax(calc(var(--u) * 13), 1fr)) auto;
+      grid-template-rows: auto repeat(2, minmax(calc(var(--u) * 13), 1fr)) auto auto;
     }
 
     .tv .oz-head {
       flex-wrap: wrap;
     }
 
-    .tv .oz-quotes {
-      gap: calc(var(--u) * 2);
+    .tv .q-v {
+      font-size: calc(var(--u) * 8.4);
     }
 
-    .tv .q {
-      gap: calc(var(--u) * 1);
+    .tv .kt {
+      padding: calc(var(--u) * 1) calc(var(--u) * 1.1);
     }
 
-    .tv .q strong {
-      font-size: calc(var(--u) * 3.8);
+    .tv .kt-p strong {
+      font-size: calc(var(--u) * 2.7);
     }
 
     .tv .side {
       border-inline-end: 0;
       border-bottom: 1px solid rgb(214 173 90 / 22%);
-    }
-
-    .tv .amount strong {
-      font-size: calc(var(--u) * 7.6);
     }
   }
 
