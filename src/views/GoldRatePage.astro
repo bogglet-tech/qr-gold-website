@@ -34,6 +34,10 @@ const t = {
   closed: { ar: 'السوق مغلق — آخر سعر', en: 'Market closed — last price' },
   card24: { ar: 'ذهب عيار 24 · للغرام', en: 'Gold 24K · per gram' },
   qar: { ar: 'ر.ق', en: 'QAR' },
+  cardOz: { ar: 'أونصة الذهب · دولار أمريكي', en: 'Gold ounce · USD' },
+  bid: { ar: 'Bid', en: 'Bid' },
+  ask: { ar: 'Ask', en: 'Ask' },
+  karatCap: { ar: 'للغرام · ر.ق', en: 'Per gram · QAR' },
   daily: { ar: 'منذ إغلاق الأمس', en: 'Since yesterday’s close' },
   sinceOpen: { ar: 'منذ افتتاح اليوم', en: 'Since today’s open' },
   updated: { ar: 'آخر تحديث', en: 'Updated' },
@@ -162,18 +166,34 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
     <a class="btn btn--outline" href={`${path(lang, '/contact/')}#enquiry`}>{ui.cta.latestPrice[lang]}</a>
 
     <div slot="visual" class="live-card" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
-      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} data-ref-open={snapshot.refOpen ?? ''} hidden></span>
+      <span data-gold-seed data-usd={usd} data-at={snapshot.at} data-ref={snapshot.ref ?? ''} data-ref-open={snapshot.refOpen ?? ''} data-high={snapshot.high ?? ''} data-low={snapshot.low ?? ''} hidden></span>
       <div class="lc-top">
         <span class="lc-status">
           <i class="lc-dot" aria-hidden="true"></i>
           <span data-gold-status data-live={t.live[lang]} data-closed={t.closed[lang]}></span>
         </span>
-        <span class="lc-k">{t.card24[lang]}</span>
+        <span class="lc-k">{t.cardOz[lang]}</span>
       </div>
-      <div class="lc-price">
-        <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(usd, 'gram', 24))}</strong>
-        <span class="lc-cur">{t.qar[lang]}</span>
+      <div class="lc-quote">
+        <div>
+          <span class="ltr">{t.ask[lang]}</span>
+          <strong class="ltr" data-gold-quote="ask">{num(usd + 0.15)}</strong>
+        </div>
+        <div>
+          <span class="ltr">{t.bid[lang]}</span>
+          <strong class="ltr" data-gold-quote="bid">{num(usd - 0.15)}</strong>
+        </div>
       </div>
+      <dl class="lc-range">
+        <div>
+          <dt>{t.low[lang]}</dt>
+          <dd class="ltr" data-gold-range="low">{snapshot.low != null ? num(snapshot.low) : '—'}</dd>
+        </div>
+        <div>
+          <dt>{t.high[lang]}</dt>
+          <dd class="ltr" data-gold-range="high">{snapshot.high != null ? num(snapshot.high) : '—'}</dd>
+        </div>
+      </dl>
       <div class="lc-row" data-gold-change-row>
         <span class="lc-chg ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
         <span class="lc-sub">{t.daily[lang]}</span>
@@ -192,9 +212,10 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
         <path d={spark.area} fill="url(#lc-fill)"></path>
         <path d={spark.line} fill="none" stroke="#e8c874" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></path>
       </svg>
+      <p class="lc-cap">{t.karatCap[lang]}</p>
       <ul class="lc-karats">
         {
-          [22, 21, 18].map((k) => (
+          [24, 22, 21].map((k) => (
             <li>
               <span class="ltr">{k}K</span>
               <strong class="ltr" data-gold-price data-karat={k} data-unit="gram">{num(priceOf(usd, 'gram', k))}</strong>
@@ -483,15 +504,27 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
     letter-spacing: 0;
   }
 
-  .lc-price {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
+  .lc-quote {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
 
-  .lc-price strong {
+  .lc-quote div {
+    display: grid;
+    gap: 4px;
+  }
+
+  .lc-quote span {
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #cdbf9f;
+  }
+
+  .lc-quote strong {
     font-family: var(--font-display);
-    font-size: clamp(3.2rem, 7vw, 4.6rem);
+    font-size: clamp(2.1rem, 3.9vw, 2.9rem);
     line-height: 1;
     font-weight: 600;
     background: linear-gradient(180deg, #fff2c8, #e2b85d 70%);
@@ -501,9 +534,50 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
     font-variant-numeric: lining-nums tabular-nums;
   }
 
-  .lc-cur {
-    font-size: 1.05rem;
-    color: #cdbf9f;
+  .lc-range {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+  }
+
+  .lc-range div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .lc-range dt {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8f97b0;
+  }
+
+  :lang(ar) .lc-range dt {
+    letter-spacing: 0;
+  }
+
+  .lc-range dd {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+
+  .lc-cap {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8f97b0;
+  }
+
+  :lang(ar) .lc-cap {
+    letter-spacing: 0;
   }
 
   .lc-row[hidden] {
@@ -548,7 +622,6 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
-    margin-top: 6px;
   }
 
   .lc-karats li {

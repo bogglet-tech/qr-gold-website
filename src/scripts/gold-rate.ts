@@ -6,6 +6,8 @@
  * Hooks (all optional, any page may use any of them):
  *   [data-gold-seed]            data-usd / data-ref / data-ref-open / data-at   build-time snapshot
  *   [data-gold-price]           data-karat, data-unit, data-cur  → formatted price
+ *   [data-gold-quote]           "bid" | "ask"                    → XAU/USD per ounce dealer quote
+ *   [data-gold-range]           "high" | "low"                   → today's session high / low, USD per ounce
  *   [data-gold-change]          data-mode="pct" | "abs"          → change vs previous close (22:00 UTC);
  *                               data-since="open" → change since today's 00:00 UTC open
  *   [data-gold-change-row]      wrapper that is hidden while its reference price is unknown
@@ -41,6 +43,8 @@ const LIVE_URL = 'https://api.gold-api.com/price/XAU';
 const FAST_URL = 'https://bcast.classicbullion.com:7768/VOTSBroadcastStreaming/Services/xml/GetLiveRateByTemplateID/classic';
 const FAST_MS = 1000;
 const POLL_MS = 5000;
+// Bid/ask spread assumed until the per-second feed has given a real one (row 6651 is usually ~$0.30)
+const DEFAULT_SPREAD = 0.3;
 const STALE_S = 15 * 60; // a quote older than this means the market is closed (weekend / holiday)
 
 let historyPromise: Promise<GoldHistory | null> | null = null;
@@ -65,6 +69,10 @@ onPage((signal) => {
   let at = parseFloat(seed.dataset.at || '0');
   let ref: number | null = seed.dataset.ref ? parseFloat(seed.dataset.ref) : null; // price at the last 22:00 UTC close
   let refOpen: number | null = seed.dataset.refOpen ? parseFloat(seed.dataset.refOpen) : null; // price at today's 00:00 UTC open
+  let spread = DEFAULT_SPREAD; // last ask - bid from the per-second feed; the fallback feed only has a mid price
+  // Session high / low: from the per-second feed; seeded from the build snapshot, widened by live prices
+  let high: number | null = seed.dataset.high ? parseFloat(seed.dataset.high) : null;
+  let low: number | null = seed.dataset.low ? parseFloat(seed.dataset.low) : null;
   let history: GoldHistory | null = null;
   let heard = false; // has the live feed answered yet
   const listeners: (() => void)[] = [];
@@ -84,17 +92,27 @@ onPage((signal) => {
     el.classList.add(dir > 0 ? 'flash-up' : 'flash-down');
   };
 
+  const setText = (el: HTMLElement, next: number, text: string) => {
+    if (el.textContent === text) return;
+    const prev = parseFloat((el.textContent || '').replace(/,/g, ''));
+    el.textContent = text;
+    if (heard && Number.isFinite(prev)) flash(el, next > prev ? 1 : -1);
+  };
+
   const render = () => {
     if (!usd) return;
+    for (const el of $$('[data-gold-quote]')) {
+      const next = usd + (el.dataset.goldQuote === 'ask' ? spread : -spread) / 2;
+      setText(el, next, fmtNumber(next, 2));
+    }
+    for (const el of $$('[data-gold-range]')) {
+      const v = el.dataset.goldRange === 'high' ? high : low;
+      if (v != null) setText(el, v, fmtNumber(v, 2));
+    }
     for (const el of $$('[data-gold-price]')) {
       const unit = (el.dataset.unit as UnitId) || 'gram';
       const next = priceOf(usd, unit, parseInt(el.dataset.karat || '24', 10), (el.dataset.cur as CurrencyId) || 'QAR');
-      const text = fmtNumber(next, parseInt(el.dataset.digits || String(digitsFor(unit)), 10));
-      if (el.textContent !== text) {
-        const prev = parseFloat((el.textContent || '').replace(/,/g, ''));
-        el.textContent = text;
-        if (heard && Number.isFinite(prev)) flash(el, next > prev ? 1 : -1);
-      }
+      setText(el, next, fmtNumber(next, parseInt(el.dataset.digits || String(digitsFor(unit)), 10)));
     }
 
     const change = ref ? usd / ref - 1 : null;
@@ -134,7 +152,7 @@ onPage((signal) => {
   };
 
   // ---------- live feed ----------
-  type Quote = { price?: number; updatedAt?: string };
+  type Quote = { price?: number; spread?: number; high?: number; low?: number; updatedAt?: string };
   const getQuote = async (url: string): Promise<Quote | null> => {
     try {
       const res = await fetch(url, { cache: 'no-store' });
@@ -148,7 +166,7 @@ onPage((signal) => {
     try {
       const res = await fetch(`${FAST_URL}?_=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return null;
-      let best: { mid: number; spread: number; id: string } | null = null;
+      let best: { mid: number; spread: number; id: string; high?: number; low?: number } | null = null;
       for (const line of (await res.text()).split('\n')) {
         const c = line.trim().split(/\t+/);
         if (c.length < 4 || !/^GOLD Oz$/i.test(c[1])) continue;
@@ -156,10 +174,13 @@ onPage((signal) => {
         const ask = parseFloat(c[3]);
         // sanity: a real XAU/USD quote, bid below ask, never a stray row
         if (!(bid > 500 && bid < 20000 && ask >= bid && ask - bid < 5)) continue;
-        const row = { mid: (bid + ask) / 2, spread: ask - bid, id: c[0] };
+        const hi = parseFloat(c[4]);
+        const lo = parseFloat(c[5]);
+        const range = hi >= lo && lo > 500 && hi < 20000 && hi - lo < 1000; // ignore a missing or garbled high/low
+        const row = { mid: (bid + ask) / 2, spread: ask - bid, id: c[0], high: range ? hi : undefined, low: range ? lo : undefined };
         if (!best || row.id === '6651' || (best.id !== '6651' && row.spread < best.spread)) best = row;
       }
-      return best ? { price: Math.round(best.mid * 1000) / 1000, updatedAt: new Date().toISOString() } : null;
+      return best ? { price: Math.round(best.mid * 1000) / 1000, spread: best.spread, high: best.high, low: best.low, updatedAt: new Date().toISOString() } : null;
     } catch {
       return null;
     }
@@ -185,6 +206,15 @@ onPage((signal) => {
     if (signal.aborted) return;
     if (q && typeof q.price === 'number' && q.price > 0) {
       usd = q.price;
+      if (typeof q.spread === 'number') spread = q.spread;
+      if (typeof q.high === 'number' && typeof q.low === 'number') {
+        high = q.high;
+        low = q.low;
+      } else {
+        // fallback feed has no range: keep the last one and widen it with the live price
+        high = high == null ? usd : Math.max(high, usd);
+        low = low == null ? usd : Math.min(low, usd);
+      }
       at = q.updatedAt ? Date.parse(q.updatedAt) / 1000 : Date.now() / 1000;
       if (history) setRefs(history, at);
       heard = true;
