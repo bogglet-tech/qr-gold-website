@@ -110,7 +110,7 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
                   <span class="karat-ar" dir="rtl" lang="ar">{r.ar}</span>
                 </div>
                 <div class="kt-p">
-                  <strong class="ltr" data-gold-price data-karat={r.k} data-unit="gram">{fmtNumber(priceOf(usd, 'gram', r.k))}</strong>
+                  <strong class="ltr" data-gold-price data-karat={r.k} data-unit="gram">{fmtNumber(priceOf(snapshot.ask, 'gram', r.k))}</strong>
                   <span class="cur"><b>QAR</b><b dir="rtl" lang="ar">ر.ق</b></span>
                 </div>
               </div>

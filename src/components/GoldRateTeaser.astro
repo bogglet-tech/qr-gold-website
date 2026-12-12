@@ -44,7 +44,7 @@ const spark = sparkPaths(snapshot.month, 400, 90, 6);
       <div class="grt-price">
         <span class="grt-k">{t.k24[lang]}</span>
         <span class="grt-v">
-          <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{fmtNumber(priceOf(usd, 'gram', 24))}</strong>
+          <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{fmtNumber(priceOf(snapshot.ask, 'gram', 24))}</strong>
           <em>{t.qar[lang]}</em>
         </span>
         <span class="grt-chg ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>

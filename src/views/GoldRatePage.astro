@@ -106,8 +106,8 @@ const t = {
       icon: 'globe' as const,
       t: { ar: 'مصدر السعر', en: 'Where the price comes from' },
       d: {
-        ar: 'سعر الأوقية الفوري العالمي مباشرةً، محوَّلاً إلى الريال القطري بسعر صرف الدولار مقابل الريال المباشر.',
-        en: 'The live international spot price per troy ounce, converted to Qatari riyals at the live US dollar exchange rate.',
+        ar: 'سعر البيع (Ask) العالمي المباشر للأوقية بالدولار، محوَّلاً إلى الريال القطري بسعر 3.65 ريال للدولار.',
+        en: 'The live international ask price per troy ounce in US dollars, converted to Qatari riyals at 3.65 riyals to the dollar.',
       },
     },
     {
@@ -218,7 +218,7 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
           [24, 22, 21].map((k) => (
             <li>
               <span class="ltr">{k}K</span>
-              <strong class="ltr" data-gold-price data-karat={k} data-unit="gram">{num(priceOf(usd, 'gram', k))}</strong>
+              <strong class="ltr" data-gold-price data-karat={k} data-unit="gram">{num(priceOf(snapshot.ask, 'gram', k))}</strong>
             </li>
           ))
         }
@@ -239,7 +239,7 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
           <div class="gc-now" data-gold-trend class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>
             <span class="gc-now-k">{t.card24[lang]}</span>
             <span class="gc-now-v">
-              <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(usd, 'gram', 24))}</strong>
+              <strong class="ltr" data-gold-price data-karat="24" data-unit="gram">{num(priceOf(snapshot.ask, 'gram', 24))}</strong>
               <em>{t.qar[lang]}</em>
               <span class="gc-chip ltr" data-gold-change data-mode="pct" class:list={{ 'is-up': dir === 'up', 'is-down': dir === 'down' }}>{fmtPct(change * 100)}</span>
             </span>
@@ -325,7 +325,7 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
                       <small class="ltr">{((k / 24) * 100).toFixed(1)}%</small>
                     </th>
                     {unitCols.map((u) => (
-                      <td class="ltr"><span data-gold-price data-karat={k} data-unit={u}>{num(priceOf(usd, u, k), digitsFor(u))}</span></td>
+                      <td class="ltr"><span data-gold-price data-karat={k} data-unit={u}>{num(priceOf(snapshot.ask, u, k), digitsFor(u))}</span></td>
                     ))}
                   </tr>
                 ))
@@ -363,8 +363,8 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
         </div>
         <div class="calc-out">
           <span>{t.worth[lang]}</span>
-          <strong><span class="ltr" data-calc-out>{num(priceOf(usd, 'gram', 24) * 10)}</span> <em>{t.qar[lang]}</em></strong>
-          <small class="ltr">≈ USD <span data-calc-usd>{num((priceOf(usd, 'gram', 24) * 10) / QAR_PER_USD)}</span></small>
+          <strong><span class="ltr" data-calc-out>{num(priceOf(snapshot.ask, 'gram', 24) * 10)}</span> <em>{t.qar[lang]}</em></strong>
+          <small class="ltr">≈ USD <span data-calc-usd>{num((priceOf(snapshot.ask, 'gram', 24) * 10) / QAR_PER_USD)}</span></small>
         </div>
         <p class="calc-note">{t.worthNote[lang]}</p>
         <a class="btn btn--gold btn--block" href={`${path(lang, '/contact/')}#enquiry`}>

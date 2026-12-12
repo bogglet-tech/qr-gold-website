@@ -1,5 +1,5 @@
 import history from '@/data/gold-history.json';
-import { CLOSE_UTC_HOUR, sessionRefs, type GoldHistory, type Point } from '@/lib/gold';
+import { CLOSE_UTC_HOUR, DEFAULT_SPREAD, sessionRefs, type GoldHistory, type Point } from '@/lib/gold';
 
 const h = history as unknown as GoldHistory;
 
@@ -11,6 +11,8 @@ const closeT = Math.floor((last[0] - CLOSE_UTC_HOUR * 3600) / 86400) * 86400 + C
 const session = h.intraday.filter((p) => p[0] >= closeT).map((p) => p[1]);
 export const snapshot = {
   usd: last[1],
+  /** Estimated ask for the first paint: karat prices are priced from the ask */
+  ask: last[1] + DEFAULT_SPREAD / 2,
   at: last[0],
   ref: refs.close,
   refOpen: refs.open,

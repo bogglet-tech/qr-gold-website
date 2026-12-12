@@ -1,25 +1,15 @@
 /**
  * Gold-rate maths shared by the build (first paint) and the browser (live updates).
  *
- * Everything starts from one number: the gold spot price in US dollars per troy ounce.
- * Riyal prices use the USD to QAR rate times QAR_RATE_MARGIN. The official peg is 3.64; the margin
- * (1.0118, so 3.64 becomes about 3.683) matches the rate livepriceofgold.com converts at, which is
- * the reference the client compares against. Set it to 1 to price at the bare official peg.
- * The browser also reads a live FX rate and calls setQarPerUsd() with it.
+ * Karat prices follow the client's own formula:
+ *   QAR per gram = ask (USD per troy ounce) / 31.1035 * 3.65 * karat / 24
+ * The ask is the dealer's selling price from the live feed; 3.65 is the fixed riyal rate the
+ * client prices at (the official peg is 3.64). Change QAR_PER_USD here to move every QAR price.
  */
 
-export const QAR_PEG = 3.64;
-export const QAR_RATE_MARGIN = 1.0118;
-
-/** Riyals per US dollar used for pricing. Live binding: importers always see the latest value. */
-export let QAR_PER_USD = QAR_PEG * QAR_RATE_MARGIN;
-/** Takes a plain FX quote (USD to QAR), applies the margin; returns true if the rate changed. */
-export function setQarPerUsd(fx: number): boolean {
-  const v = fx * QAR_RATE_MARGIN;
-  if (!(fx > 3 && fx < 4.5) || Math.abs(v - QAR_PER_USD) < 1e-9) return false;
-  QAR_PER_USD = v;
-  return true;
-}
+export const QAR_PER_USD = 3.65;
+/** Typical ask - bid gap of the live feed (USD per ounce), used until the feed reports a real one. */
+export const DEFAULT_SPREAD = 0.3;
 export const TROY_OZ_G = 31.1034768;
 export const TOLA_G = 11.6638038;
 

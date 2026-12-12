@@ -5,7 +5,7 @@
  *
  * Hooks (all optional, any page may use any of them):
  *   [data-gold-seed]            data-usd / data-ref / data-ref-open / data-at   build-time snapshot
- *   [data-gold-price]           data-karat, data-unit, data-cur  → formatted price
+ *   [data-gold-price]           data-karat, data-unit, data-cur  → formatted price, priced from the ask
  *   [data-gold-quote]           "bid" | "ask"                    → XAU/USD per ounce dealer quote
  *   [data-gold-range]           "high" | "low"                   → today's session high / low, USD per ounce
  *   [data-gold-change]          data-mode="pct" | "abs"          → change vs previous close (22:00 UTC);
@@ -20,8 +20,8 @@
  */
 import { onPage } from './page';
 import {
+  DEFAULT_SPREAD,
   QAR_PER_USD,
-  setQarPerUsd,
   digitsFor,
   fmtNumber,
   fmtPct,
@@ -34,7 +34,6 @@ import {
   type UnitId,
 } from '@/lib/gold';
 
-const FX_URL = 'https://open.er-api.com/v6/latest/USD';
 const LIVE_URL = 'https://api.gold-api.com/price/XAU';
 // Per-second feed: the VOTS broadcast stream that classicbullion.com uses (CORS-open, ticks about
 // every second). It returns tab-separated rows: id, name, bid, ask, high, low. Row 6651 is the
@@ -43,8 +42,6 @@ const LIVE_URL = 'https://api.gold-api.com/price/XAU';
 const FAST_URL = 'https://bcast.classicbullion.com:7768/VOTSBroadcastStreaming/Services/xml/GetLiveRateByTemplateID/classic';
 const FAST_MS = 1000;
 const POLL_MS = 5000;
-// Bid/ask spread assumed until the per-second feed has given a real one (row 6651 is usually ~$0.30)
-const DEFAULT_SPREAD = 0.3;
 const STALE_S = 15 * 60; // a quote older than this means the market is closed (weekend / holiday)
 
 let historyPromise: Promise<GoldHistory | null> | null = null;
@@ -99,6 +96,9 @@ onPage((signal) => {
     if (heard && Number.isFinite(prev)) flash(el, next > prev ? 1 : -1);
   };
 
+  // Karat prices are priced from the ask (the client's formula); % changes and the chart use the mid
+  const askUsd = () => usd + spread / 2;
+
   const render = () => {
     if (!usd) return;
     for (const el of $$('[data-gold-quote]')) {
@@ -111,7 +111,7 @@ onPage((signal) => {
     }
     for (const el of $$('[data-gold-price]')) {
       const unit = (el.dataset.unit as UnitId) || 'gram';
-      const next = priceOf(usd, unit, parseInt(el.dataset.karat || '24', 10), (el.dataset.cur as CurrencyId) || 'QAR');
+      const next = priceOf(askUsd(), unit, parseInt(el.dataset.karat || '24', 10), (el.dataset.cur as CurrencyId) || 'QAR');
       setText(el, next, fmtNumber(next, parseInt(el.dataset.digits || String(digitsFor(unit)), 10)));
     }
 
@@ -229,26 +229,6 @@ onPage((signal) => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
   signal.addEventListener('abort', () => clearTimeout(timer));
 
-  // ---------- live USD→QAR rate ----------
-  // Read the USD→QAR rate from a real FX API (updates daily, CORS-open) so the maths follows it;
-  // setQarPerUsd() applies QAR_RATE_MARGIN. Cached for an hour; the built-in rate is the fallback.
-  const loadFx = async () => {
-    try {
-      const cached = JSON.parse(sessionStorage.getItem('qrg-fx') || 'null') as { v: number; t: number } | null;
-      let v = cached && Date.now() - cached.t < 3_600_000 ? cached.v : 0;
-      if (!v) {
-        const res = await fetch(FX_URL);
-        const j = (await res.json()) as { rates?: { QAR?: number } };
-        v = j.rates?.QAR ?? 0;
-        if (v) sessionStorage.setItem('qrg-fx', JSON.stringify({ v, t: Date.now() }));
-      }
-      if (!signal.aborted && setQarPerUsd(v)) render();
-    } catch {
-      /* keep the built-in rate */
-    }
-  };
-  loadFx();
-
   // ---------- history-driven parts ----------
   loadHistory().then((h) => {
     if (signal.aborted) return;
@@ -304,7 +284,7 @@ onPage((signal) => {
     let karat = 24;
     const update = () => {
       const w = parseFloat(weight.value.replace(/,/g, '')) || 0;
-      const perGramQar = priceOf(usd, 'gram', karat, 'QAR');
+      const perGramQar = priceOf(askUsd(), 'gram', karat, 'QAR');
       const total = w * unitGrams(unit) * (perGramQar);
       out.textContent = fmtNumber(total, total < 100 ? 2 : 0);
       if (outUsd) outUsd.textContent = fmtNumber(total / QAR_PER_USD, total < 100 ? 2 : 0);
