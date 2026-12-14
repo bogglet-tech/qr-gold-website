@@ -31,9 +31,10 @@ export const units: { id: UnitId; grams: number }[] = [
   { id: 'kg', grams: 1000 },
 ];
 
+/** Price factor of each karat against the 24K price. 22K uses the client's 0.920, not 22/24 (0.9167). */
 export const karats = [
   { id: 24, purity: 24 / 24 },
-  { id: 22, purity: 22 / 24 },
+  { id: 22, purity: 0.92 },
   { id: 21, purity: 21 / 24 },
   { id: 18, purity: 18 / 24 },
   { id: 14, purity: 14 / 24 },
