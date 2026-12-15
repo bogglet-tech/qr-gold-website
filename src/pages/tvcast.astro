@@ -75,7 +75,7 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
         </div>
       </section>
 
-      <section class="board" aria-label="Gold ounce ask and bid in USD, and gold rates per gram in QAR">
+      <section class="board" aria-label="Gold ounce bid and ask in USD, and gold rates per gram in QAR">
         <div class="oz-head">
           <p class="oz-t">
             <span>Gold ounce · USD</span>
@@ -88,8 +88,8 @@ const dir = change > 0.00005 ? 'up' : change < -0.00005 ? 'down' : '';
         </div>
         {
           [
-            { id: 'ask', label: 'Ask', v: usd + DEFAULT_SPREAD / 2 },
             { id: 'bid', label: 'Bid', v: usd - DEFAULT_SPREAD / 2 },
+            { id: 'ask', label: 'Ask', v: usd + DEFAULT_SPREAD / 2 },
           ].map((q) => (
             <div class="qrow">
               <div class="q-l">

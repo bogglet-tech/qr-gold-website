@@ -176,12 +176,12 @@ const num = (v: number, digits = 2) => fmtNumber(v, digits);
       </div>
       <div class="lc-quote">
         <div>
-          <span class="ltr">{t.ask[lang]}</span>
-          <strong class="ltr" data-gold-quote="ask">{num(usd + DEFAULT_SPREAD / 2)}</strong>
-        </div>
-        <div>
           <span class="ltr">{t.bid[lang]}</span>
           <strong class="ltr" data-gold-quote="bid">{num(usd - DEFAULT_SPREAD / 2)}</strong>
+        </div>
+        <div>
+          <span class="ltr">{t.ask[lang]}</span>
+          <strong class="ltr" data-gold-quote="ask">{num(usd + DEFAULT_SPREAD / 2)}</strong>
         </div>
       </div>
       <dl class="lc-range">
